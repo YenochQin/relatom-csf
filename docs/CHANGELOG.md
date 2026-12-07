@@ -73,7 +73,7 @@
   `restore_csfs_from_descriptors` to export it. The old three-string Parquet
   format, `gen-descriptors` and generation output toggles have been removed.
 
-- 移除专供 Fortran 使用的原生描述符 reader、C ABI、`descriptor-ffi` feature 及 `native-reader/` 独立构建入口；该读取库已由 grasp-atomic-suite 内置并独立维护。rCSFs 保留 `descriptor_transport` / `descriptor_schema` 格式契约，以及原有描述符生成、读取、解码和文本恢复功能。清理相应 CI、打包清单和文档入口。
+- 移除专供 Fortran 使用的原生描述符 reader、C ABI、`descriptor-ffi` feature 及 `native-reader/` 独立构建入口；该读取库已由 relatom 内置并独立维护。rCSFs 保留 `descriptor_transport` / `descriptor_schema` 格式契约，以及原有描述符生成、读取、解码和文本恢复功能。清理相应 CI、打包清单和文档入口。
 
 - header 新增可选的 `header_info.electron_count`，表示包含满占据 core 在内的总电子数；磁盘生成直接从占据配置写出，内存生成、文本转换及 `read_csfs` 从原始头部与第一个完整 CSF 提取，保持旧 header 和无法推断电子数的文本输入兼容。描述符继续绑定包含该字段的最终 header 字节哈希；补充 core、分块、截断、CLI 发布、多列表及字段篡改的回归测试。
 
@@ -137,7 +137,7 @@
 
 - 将有关联的 CSF/CSFG 实现统一放入 `src/configuration_generation/`，以 `shared_generation/`、`csf_generation/`、`csfg_generation/` 区分共享算法及两套生成流程。
 - 将 `pipeline.rs`、`plan.rs`、`writer.rs`、`states.rs` 等文件改为具体职责名称；将生成用 PyO3 绑定归入对应子目录，`mod.rs` 仅保留声明与导出。
-- 保留 Rust `csf_generation`/`csf_generation::csfg` 兼容导出，Python 函数、命令和 TOML 契约不变；结构与路径映射见 [当时的源码布局](https://github.com/YenochQin/rCSFs/blob/v3.2.0/docs/GENERATION_SOURCE_LAYOUT.md)。
+- 保留 Rust `csf_generation`/`csf_generation::csfg` 兼容导出，Python 函数、命令和 TOML 契约不变；结构与路径映射见 [当时的源码布局](https://github.com/YenochQin/relatom-csf/blob/v3.2.0/docs/GENERATION_SOURCE_LAYOUT.md)。
 
 ### 直接生成 GRASPG CSFG（2026-10-30）
 
@@ -523,8 +523,8 @@
 - `[tool.maturin] python-source = "."` 让仓库根目录本身就是包根，但裸 `pytest`
   脚本不会把当前目录放进 `sys.path`，于是 `import rcsfs` 解析到共享环境
   site-packages 里的 wheel——本仓库的测试因此一直在测"上次 `uv sync` 时"的代码，
-  而不是工作树。实测：裸 `pytest` 加载 `graspkit-tools/.venv/.../rcsfs/_rcsfs*.so`，
-  `python -m pytest` 才加载 `rCSFs/rcsfs/_rcsfs*.so`。
+  而不是工作树。实测：裸 `pytest` 加载 `relatom-workflows/.venv/.../rcsfs/_rcsfs*.so`，
+  `python -m pytest` 才加载 `relatom-csf/rcsfs/_rcsfs*.so`。
 - 在 `[tool.pytest.ini_options]` 中固定 `pythonpath = ["."]`，使 CLAUDE.md 中
   "pytest 加载 in-tree 扩展"的说法真正成立；未刷新 in-tree 扩展时测试会立刻暴露，
   而不是悄悄通过。全套 Python 测试在修正后仍全部通过。
@@ -1121,6 +1121,6 @@ CODE_REVIEW.md 的建议基于旧版 PyO3，不适用于当前版本。
 
 ## 相关文档
 
-- [历史代码审查报告（删除前版本）](https://github.com/YenochQin/rCSFs/blob/463ffda77499ed957e54c062d482d6908200ada4/docs/CODE_REVIEW.md)
+- [历史代码审查报告（删除前版本）](https://github.com/YenochQin/relatom-csf/blob/463ffda77499ed957e54c062d482d6908200ada4/docs/CODE_REVIEW.md)
 - 历史性能优化日志见提交 `9376f93`。
 - [CSF 描述符指南](./CSF_DESCRIPTOR_GUIDE.md)

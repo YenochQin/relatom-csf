@@ -20,7 +20,7 @@ orbital tables, electron count, final Parquet SHA-256 and a row range for each
 explicit (2J, parity) block. Parquet metadata binds the header body, including
 the ordered block index. See the [on-disk format](docs/CSF_DESCRIPTOR_GUIDE.md#disk-layout).
 
-The Python wheel includes the `rcsfs` package and native CLI. See
+The `relatom-csf` distribution includes the `rcsfs` Python package and native CLI. See
 [development](docs/development.md) for building from this checkout and
 [release preparation](docs/releasing.md) for version and packaging details.
 

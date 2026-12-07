@@ -6,7 +6,7 @@ All shell commands shown to the user, including replies, documentation, and copy
 
 ## Ownership and interfaces
 
-`rCSFs` owns CSF conversion, generation, V3 descriptors, restoration, and splitting. Rust code is in `src/`, the Python API in `rcsfs/`, and maintained tests in `tests/`. The public package is `rcsfs`; the compiled extension is `rcsfs._rcsfs`. The product CLI is the native Rust executable in `src/cli/`; keep Python library APIs independent of command parsing.
+`rCSFs` owns CSF conversion, generation, V3 descriptors, restoration, and splitting. Rust code is in `src/`, the Python API in `rcsfs/`, and maintained tests in `tests/`. The PyPI distribution is `relatom-csf`. The Python import is `rcsfs` and the compiled extension is `rcsfs._rcsfs`. The product CLI is the native Rust executable in `src/cli/`; keep Python library APIs independent of command parsing.
 
 - Keep PyO3 bindings in `src/lib.rs` thin and put algorithms in Rust modules.
 - Public Python functions and types are defined by `rcsfs/__init__.py` and `rcsfs/_rcsfs.pyi`; update them together. Internal Rust types are not automatically Python exports.
@@ -28,7 +28,7 @@ Choose the build output the task actually uses:
 - Local installed wheel: `uv sync --no-editable --group lint` rebuilds the package when its source cache keys change.
 - Python tests here: pytest's `pythonpath = ["."]` selects the in-tree `rcsfs/` package. Refresh its extension after Rust changes; syncing the environment alone does not update it.
 - Distributable wheel: use the PEP 517 backend through `uv build --python .venv/bin/python`; it combines separately audited native-CLI and PyO3 wheels. A single direct Maturin build is only a component. Keep wheel and editable hooks, `.data/scripts` permissions, RECORD, sdist inclusion and release checks in sync.
-- Tools consumers use the PyPI dependency declared in `graspkit-tools/pyproject.toml`. To test this checkout with Tools, follow the workspace guide to install it into the Tools `.venv` from `graspkit-tools/`, then run the integration tests with that interpreter.
+- Tools consumers use the PyPI dependency declared in `relatom-workflows/pyproject.toml`. To test this checkout with Tools, follow the workspace guide to install it into the Tools `.venv` from `relatom-workflows/`, then run the integration tests with that interpreter.
 
 For in-tree tests and distributable wheels, read [development.md](docs/development.md). Use wheel installation for this environment; avoid `maturin develop`, which replaces it with an editable installation.
 

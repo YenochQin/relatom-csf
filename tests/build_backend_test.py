@@ -30,14 +30,14 @@ def _wheels(
     *,
     payload: bytes = b"\x7fELFnative",
 ) -> tuple[Path, Path]:
-    prefix = "rcsfs-3.0.0"
+    prefix = "relatom_csf-3.0.0"
     library = tmp_path / f"{prefix}-cp315-cp315-{platform}.whl"
     native = tmp_path / f"{prefix}-py3-none-{platform}.whl"
     executable = "rcsfs.exe" if platform.startswith("win") else "rcsfs"
     with zipfile.ZipFile(library, "w") as z:
         z.writestr("rcsfs/__init__.py", "# library API\n")
         z.writestr("rcsfs/_rcsfs.so", b"extension")
-        z.writestr(f"{prefix}.dist-info/METADATA", "Name: rcsfs\nVersion: 3.0.0\n")
+        z.writestr(f"{prefix}.dist-info/METADATA", "Name: relatom-csf\nVersion: 3.0.0\n")
         z.writestr(f"{prefix}.dist-info/RECORD", "old record\n")
     with zipfile.ZipFile(native, "w") as z:
         z.writestr(f"{prefix}.data/scripts/{executable}", payload)
@@ -178,4 +178,4 @@ def test_both_build_hooks_merge_native_command(
     assert calls[1][0] == ("editable" if editable else "wheel")
     assert "--compatibility" in calls[0][1] and "pypi" in calls[0][1]
     with zipfile.ZipFile(tmp_path / "output" / name) as z:
-        assert "rcsfs-3.0.0.data/scripts/rcsfs" in z.namelist()
+        assert "relatom_csf-3.0.0.data/scripts/rcsfs" in z.namelist()

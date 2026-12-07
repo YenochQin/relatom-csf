@@ -52,7 +52,7 @@ jobs:
           expected = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
           if os.environ["RELEASE_VERSION"] != expected:
               raise SystemExit(f"Requested version must match the source version: {expected}")
-          print(f"Preparing rcsfs {expected} from {os.environ['GITHUB_SHA']}")
+          print(f"Preparing relatom-csf {expected} from {os.environ['GITHUB_SHA']}")
           PYTHON
       - name: Check GitHub Release publishing behavior offline
         run: python -B tests/test_github_release.py
@@ -120,13 +120,13 @@ jobs:
       - name: Check archives and exercise extracted wheel
         run: |
           python -m twine check --strict dist/*
-          python -m tarfile -e dist/rcsfs-*.tar.gz extracted-sdist
-          python extracted-sdist/rcsfs-*/scripts/check_release.py dist --smoke
+          python -m tarfile -e dist/relatom_csf-*.tar.gz extracted-sdist
+          python extracted-sdist/relatom_csf-*/scripts/check_release.py dist --smoke
           rcsfs --version
           uv run --no-project --no-sync rcsfs --version
       - uses: actions/upload-artifact@v6
         with:
-          name: rcsfs-${{ matrix.target }}
+          name: relatom-csf-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
 
@@ -140,7 +140,7 @@ jobs:
           python-version: "3.15"
       - uses: actions/download-artifact@v7
         with:
-          pattern: rcsfs-*
+          pattern: relatom-csf-*
           path: artifacts
           merge-multiple: false
       - name: Install validation tools
@@ -164,7 +164,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment:
       name: pypi
-      url: https://pypi.org/project/rcsfs/
+      url: https://pypi.org/project/relatom-csf/
     permissions:
       contents: read
       id-token: write

@@ -1,6 +1,6 @@
 # Building the extension with Python 3.15
 
-Run commands from the `rCSFs/` root unless stated otherwise. This subrepository uses its own Python 3.15 `.venv`. On Windows initialize the compiler/linker environment first and use `.venv/Scripts/activate` and `.venv/Scripts/python.exe` in the commands below.
+Run commands from the `relatom-csf/` root unless stated otherwise. This subrepository uses its own Python 3.15 `.venv`. On Windows initialize the compiler/linker environment first and use `.venv/Scripts/activate` and `.venv/Scripts/python.exe` in the commands below.
 
 ## Local environment and installed wheel
 

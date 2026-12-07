@@ -75,11 +75,11 @@ by `scripts/estimate_v2_generation.py`, which counts without generating.
 
 ## Capacity reports
 
-```bash
-source ../graspkit-tools/.venv/bin/activate
+```fish
+source ../relatom-workflows/.venv/bin/activate.fish
 python scripts/estimate_v2_generation.py tests/fixtures/b3_cc1_9spdfg_4exc.rcsfgenerate \
   --threads 8 --destination . \
-  --output docs/benchmarks/<name>.json
+  --output "docs/benchmarks/<name>.json"
 ```
 
 The script verifies the transcript against the manifest, cross-checks the
@@ -105,11 +105,11 @@ record, and it must not be averaged into a latency.
 
 ## Running the disk-generation benchmark
 
-```bash
-source ../graspkit-tools/.venv/bin/activate
+```fish
+source ../relatom-workflows/.venv/bin/activate.fish
 python scripts/benchmark_v2_generation.py tests/fixtures/b1_cc1_5spdfg_3exc.rcsfgenerate \
   --threads 1 2 4 8 --memory-budget-mib 1024 8192 --repeats 3 --warmup 1 \
-  --output docs/benchmarks/<name>.json
+  --output "docs/benchmarks/<name>.json"
 ```
 
 `--segment-codec` (P2a) and `--deduplication` (P6b) measure internal knobs the

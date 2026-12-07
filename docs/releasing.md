@@ -1,4 +1,4 @@
-# Preparing an rcsfs release
+# Preparing a relatom-csf release
 
 The prepared source version is **4.3.1**. Maturin reads it from `Cargo.toml`,
 and the native CLI and Python extension use Cargo's package version.
@@ -9,7 +9,7 @@ manual publishing workflow is described near the end of this guide.
 
 Use this repository's `.venv` (Python 3.15), set up with
 `uv sync --python 3.15 --no-editable --group lint`. A Rust toolchain and
-platform linker are required. From `rCSFs/`, choose an empty output directory:
+platform linker are required. From `relatom-csf/`, choose an empty output directory:
 
 ```fish
 source .venv/bin/activate.fish
@@ -111,7 +111,7 @@ Review newly introduced license terms and any additional bundled native librarie
 
 Before a separately authorized publication:
 
-1. Confirm ownership/availability of the `rcsfs` PyPI name and that 4.3.1 is
+1. Confirm ownership/availability of the `relatom-csf` PyPI name and that 4.3.1 is
    unused. A missing project page does not establish name availability.
 2. Review the exact release commit and all changes since the prior release.
    `docs/CHANGELOG.md` retains the development history; finalize its release
@@ -215,9 +215,9 @@ The workflow filename is still `publish.yml`; changing its display name to
 
    | PyPI field | Value |
    | --- | --- |
-   | PyPI Project Name (pending publisher only) | `rcsfs` |
+   | PyPI Project Name (pending publisher only) | `relatom-csf` |
    | Owner | `YenochQin` |
-   | Repository name | `rCSFs` |
+   | Repository name | `relatom-csf` |
    | Workflow name | `publish.yml` |
    | Environment name | `pypi` |
 

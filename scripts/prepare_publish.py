@@ -14,11 +14,11 @@ from packaging.utils import parse_sdist_filename, parse_wheel_filename
 from packaging.version import Version
 
 ARTIFACTS = {
-    "rcsfs-x86_64-unknown-linux-gnu": r"manylinux_2_28_x86_64",
-    "rcsfs-x86_64-pc-windows-msvc": r"win_amd64",
-    "rcsfs-aarch64-apple-darwin": r"macosx_\d+_\d+_arm64",
+    "relatom-csf-x86_64-unknown-linux-gnu": r"manylinux_2_28_x86_64",
+    "relatom-csf-x86_64-pc-windows-msvc": r"win_amd64",
+    "relatom-csf-aarch64-apple-darwin": r"macosx_\d+_\d+_arm64",
 }
-CANONICAL_ARTIFACT = "rcsfs-x86_64-unknown-linux-gnu"
+CANONICAL_ARTIFACT = "relatom-csf-x86_64-unknown-linux-gnu"
 
 
 def prepare(artifacts: Path, outdir: Path, version: str) -> list[Path]:

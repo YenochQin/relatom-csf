@@ -26,10 +26,11 @@ from packaging.tags import sys_tags
 from packaging.utils import parse_wheel_filename
 from packaging.version import Version
 
-NAME = "rcsfs"
+NAME = "relatom-csf"
+WHEEL_NAME = NAME.replace("-", "_")
 SMOKE_FIXTURE = "tests/fixtures/descriptor_multiblock.c"
 LICENSE = "MIT"
-WHEEL_ROOTS = {"rcsfs", "rcsfs.libs"}
+WHEEL_ROOTS = {"rcsfs", "rcsfs.libs", f"{WHEEL_NAME}.libs"}
 WHEEL_REQUIRED = {
     "rcsfs/__init__.py",
     "rcsfs/_rcsfs.pyi",
@@ -104,7 +105,7 @@ def check_archive(path: Path) -> tuple[str, bool]:
                 if all(tag.platform.startswith("win") for tag in tags)
                 else "rcsfs"
             )
-            native_path = f"{NAME}-{filename_version}.data/scripts/{command_name}"
+            native_path = f"{WHEEL_NAME}-{filename_version}.data/scripts/{command_name}"
             assert native_path in names, "Missing native CLI in wheel scripts"
             assert all(
                 PurePosixPath(name).parts[0] in WHEEL_ROOTS
@@ -172,7 +173,7 @@ def check_archive(path: Path) -> tuple[str, bool]:
             assert f"Cargo.lock SHA-256: {expected_lock}".encode() in notices, (
                 "Stale dependency notices"
             )
-            if NAME == "rcsfs":
+            if NAME == "relatom-csf":
                 binaries = [
                     name
                     for name in names
@@ -268,7 +269,7 @@ def smoke(unpacked: Path) -> None:
         for entry in metadata.entry_points
     )
     binary_name = "rcsfs.exe" if sys.platform == "win32" else "rcsfs"
-    binary = unpacked / f"{NAME}-{metadata.version}.data" / "scripts" / binary_name
+    binary = unpacked / f"{WHEEL_NAME}-{metadata.version}.data" / "scripts" / binary_name
     binary.chmod(binary.stat().st_mode | 0o111)
     env = {
         key: value
