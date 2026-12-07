@@ -1,15 +1,10 @@
-# rCSFs
+# RelAtom CSF
 
 [English README](README.md)
 
-rCSFs 是一个基于 Rust 的高性能工具库，用于在 Python 中处理原子物理里的 CSF（Configuration State Function）数据。
-
-这个库主要解决两类问题：
-
-1. 将大规模 CSF 文本文件转换为 Parquet，方便后续分析和存储。
-2. 生成适合机器学习工作流使用的定长描述符表。
-
-当前对外暴露的 Python API 以函数式接口为主，重点是流式处理、并行执行和 Parquet 优先的数据流程。
+RelAtom CSF 是用于生成、转换、拆分和恢复配置态函数（CSF）数据集的 Rust 工具。
+它可将 GRASP 文本文件转换为 V3 Parquet 描述符，并提供 Python API 和原生命令行工具，
+供原子结构计算和机器学习流程使用。
 
 ## 描述符 CSF 数据集
 

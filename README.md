@@ -1,15 +1,11 @@
-# rCSFs
+# RelAtom CSF
 
 [中文说明](README.zh-CN.md)
 
-High-performance Rust-powered tools for working with atomic-physics CSF (Configuration State Function) data in Python.
-
-rCSFs focuses on two jobs:
-
-1. Convert large CSF text files into Parquet for downstream analysis.
-2. Generate fixed-width descriptor tables for machine learning workflows.
-
-The current Python API is function-based and centered around streaming, parallel processing, and Parquet-first data pipelines.
+RelAtom CSF is a Rust toolkit for generating, converting, splitting, and
+restoring configuration state function (CSF) datasets. It converts GRASP text
+files to V3 descriptor Parquet and provides a Python API and a native command-line
+tool for using those datasets in atomic structure calculations and machine learning.
 
 ## Descriptor CSF datasets
 
