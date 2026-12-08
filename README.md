@@ -124,6 +124,6 @@ Other operations include `merge_csfs`, `match_csfs`, `partition_csfs`,
 
 See [the V3 descriptor guide](docs/CSF_DESCRIPTOR_GUIDE.md)
 for the physical channels and [the changelog](docs/CHANGELOG.md) for changes
-since 3.0.1. rCSFs is distributed under the [MIT license](LICENSE).
+since 3.0.1. RelAtom CSF is distributed under the [MIT license](LICENSE).
 
 [CSF generation source layout](docs/GENERATION_SOURCE_LAYOUT.md)

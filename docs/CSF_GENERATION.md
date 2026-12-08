@@ -22,7 +22,7 @@ and an optional managed-memory budget as described below.
 
 ## Run the development example
 
-From the `rCSFs` repository, with Rust and the uv environment installed:
+Run this from `relatom-csf/` with Rust and the uv environment installed.
 
 ```bash
 uv run cargo run --release --example generate_csfs -- \

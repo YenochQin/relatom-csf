@@ -494,15 +494,16 @@ graph TD
 
 候选是否属于 MR 通过三行固定长度字符串完全相等判断。等价但空格布局不同的 CSF 不会被识别为同一 MR 项；反过来，`Found` 只允许每个 MR 文本命中一次，候选文件中的重复项可能在第二次出现时进入相互作用计算。
 
-## 12. 与 `rCSFs` 的关系
+## 12. 与 RelAtom CSF 的关系
 
-`rCSFs` 现已提供第一阶段的 `select_interacting_csfs` Python API 和
-`interacting` CLI（默认输出 `rcsf.out`，默认 8 个 worker）。当前
+RelAtom CSF 提供 `relatom_csf.select_interacting_csfs` Python 接口和
+`rcsfs interacting` 命令。命令默认使用 8 个工作线程，输出 `interacting_desc.parquet`
+及配套的 `interacting_header.toml`。当前
 `structural_upper_bound` 方法在对应 `J^P` 块中
 执行电子数守恒、每壳层 `|Δq|<=2`、差异壳层数不超过 4、
 `IDQ=sum|Δq|<=4` 的占据预筛，并把 `exact=False` 写入统计结果。它保持
-MR/候选顺序、跳过规范整数表示完全相同的 MR 项，并保证不同 worker 数产生
-相同输出；但当前会把完整输入解析到内存，并不等价于原程序的角向判定。
+MR 和候选项的相对顺序，跳过与 MR 规范整数表示相同的候选项，并保持不同线程数下的输出顺序。
+实现将当前对称块的参考 CSF 保存在内存中，分批读取候选项。预筛结果是原程序角向判定的上界。
 
 要继续实现精确 Rust 复现，仅比较描述符的占据差异还不够：
 

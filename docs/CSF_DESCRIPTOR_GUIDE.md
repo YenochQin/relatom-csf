@@ -1,9 +1,9 @@
 # V3 CSF descriptor guide
 
 Generate the descriptor and its companion TOML with `rcsfs csfsgenerate`, or
-convert an existing GRASP text file with `rcsfs convert`. V3 requires an rCSFs
-build with `DESCRIPTOR_VERSION == 3`. Regenerate unindexed V3, V1 and V2 data from the original
-CSF text or generation inputs.
+convert an existing GRASP text file with `rcsfs convert`. Use a RelAtom CSF
+build with `DESCRIPTOR_VERSION == 3`. Regenerate unindexed V3, V1 and V2 data
+from the original CSF text or generation inputs.
 
 The [V3 generation plan](CSF_DESCRIPTOR_V3_PLAN.md) records the format design,
 validation cases and integration with the other repositories.
@@ -139,7 +139,7 @@ For two selections from the same pool, `relatom_csf.match_pool_csfs` takes the b
 pool SHA-256 and one list of full-pool ordinals per selection, in descriptor row
 order. The matcher checks each ordinal against the actual V3 row and verifies
 that each subset block comes from one distinct full-pool block. The selection
-can have changed row order or block order. GraspKit Tools reads the SHA-256 and
+can have changed row order or block order. RelAtom Workflows reads the SHA-256 and
 ordinals from the published sampled index bindings.
 
 All three paths return `rcsfs.basis-match.v1`. Block and row indices start at
@@ -188,13 +188,13 @@ input provides them. Zero-first builds counts from the reference for each block.
 
 ## Rebuild the acceptance sample
 
-Run this from the checkout's `rCSFs` directory with its V3 CLI on `PATH`.
+Run this from the `relatom-csf/` checkout with a V3-capable `rcsfs` on `PATH`.
 
 ```fish
-set -l rcsfs_source (pwd)
+set -l relatom_csf_source (pwd)
 mkdir -p ../temp/tests/descriptor-v3-example
 cd ../temp/tests/descriptor-v3-example
-rcsfs convert "$rcsfs_source/tests/fixtures/descriptor_v3.c" basis_desc.parquet
+rcsfs convert "$relatom_csf_source/tests/fixtures/descriptor_v3.c" basis_desc.parquet
 rcsfs info basis_desc.parquet --json
 ```
 

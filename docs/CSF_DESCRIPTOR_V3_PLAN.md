@@ -1,6 +1,6 @@
 # CSF 计算描述符 V3 生成计划
 
-2026-11-21 · V3 实施范围 · 源码基线 `b885cec`。rCSFs 负责定义磁盘格式、生成和转换数据、提供 CLI/Python 数据集操作。本文用 `descriptor_version=3` 区分新字段语义，版本号指文件格式。
+2026-11-21 · V3 实施范围 · 源码基线 `b885cec`。RelAtom CSF 负责定义磁盘格式、生成和转换数据、提供 CLI/Python 数据集操作。本文用 `descriptor_version=3` 区分新字段语义，版本号指文件格式。
 
 ## 磁盘契约
 
@@ -26,7 +26,7 @@
 1. **直接生成。** 在角动量递归的 `emit()` 处，把所选子壳层态和已占据轨道的 `cumulative` 交给 V3 编码器。把局部轨道映射到 header 顺序，输出完整 J、K 码，遇到空轨道继承累计码；省略的打印标签通过已有状态表确定物理 v。内存、磁盘分段及并行缓冲路径都要在临时借用结束前写入或保留所需信息。共用同一行编码规则和行序。[角动量递归与输出接口](../src/configuration_generation/shared_generation/angular_coupling_generator.rs) · [内存生成](../src/configuration_generation/csf_generation/complete_csf_generation_pipeline.rs) · [磁盘生成](../src/configuration_generation/csf_generation/disk_csf_generation_pipeline.rs) · [seniority 状态表](../src/seniority.rs)
 2. **文本转换与恢复。** 从三行 CSF 读入的显式 0 是一次真实选择。结合占据、态表、总 J 和耦合链补齐唯一可定的值；非平凡中间分支缺失且无法唯一确定时报告块、行和轨道。恢复文本时用规范打印规则选择输出位置。往返验收以同一物理 CSF 和同一 V3 整数行为准；原文本在哪一格留白无法由 V3 一般性地还原。[文本转换](../src/csfs_descriptor.rs) · [现有编码与恢复入口](../src/descriptor_v3.rs)
 3. **数据集操作。** 让读取、写出、选择、分块、匹配、合并、去重及 zero-first 显式分派版本。合并轨道表时保留耦合顺序；插入的空轨道为 `(0,0,1,前一步累计码)`。不同占据表上的记录须先映射到同一有序基再匹配。选取或重分块后重建块长度和配套 header 哈希，按操作的分区语义保留或重算零阶计数。文件级 CSF 身份包含完整的占据、v、J、K 和总对称性。[数据集读写](../src/descriptor_dataset.rs) · [匹配、合并和分割](../src/descriptor_operations.rs)
-4. **对外接口。** CLI、Python 与类型声明同步暴露 V3 版本和实际列名。原始数据列提供计算码；`read_csfs(..., include_coupling_signature=True)` 的派生分组列继续提供 `List(Int32)`，尾项为物理总 2J。按规范打印边界生成既有分组语义：每个已占据 peel 位置依次取打印的 2K、打印的子壳层 2J、或 0，末项使用总 2J；纯闭核签名为 `[0]`。精确选择用完整记录或原始行号。更新格式指南及 API 示例。[Python 读取端](../src/descriptor_python.rs) · [公共 API](../rcsfs/__init__.py)
+4. **对外接口。** CLI、Python 与类型声明同步暴露 V3 版本和实际列名。原始数据列提供计算码；`read_csfs(..., include_coupling_signature=True)` 的派生分组列继续提供 `List(Int32)`，尾项为物理总 2J。按规范打印边界生成既有分组语义：每个已占据 peel 位置依次取打印的 2K、打印的子壳层 2J、或 0，末项使用总 2J；纯闭核签名为 `[0]`。精确选择用完整记录或原始行号。更新格式指南及 API 示例。[Python 读取端](../src/descriptor_python.rs) · [公共 API](../relatom_csf/__init__.py)
 
 ## 验收样例
 
@@ -44,4 +44,4 @@
 
 ## 跨仓库交付
 
-rCSFs 先交付字段规范及可重建的小型 Parquet/header 样本。Suite 以原始列验收读块和成对角积分，GraspKit 以派生 DataFrame 验收分组与 mixing 对齐。Tools 在相应读写能力可用后接入作业和 ML 入口，文档示例同时注明所需文件格式与软件版本。
+RelAtom CSF 先交付字段规范和可重建的 Parquet/TOML 样本。RelAtom 用原始列验证块读取和成对角积分，RelAtom Kit 用派生 DataFrame 验证分组和混合系数对齐。RelAtom Workflows 在相应读写接口可用后接入作业生成和 ML 流程。示例注明所需的文件格式和软件版本。

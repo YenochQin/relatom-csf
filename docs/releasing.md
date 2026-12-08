@@ -159,8 +159,8 @@ The `draft` option has no effect when `github_release` is off.
 Preflight checks the requested version against the source before the existing
 Linux/Windows/macOS build matrix runs. The assembler checks package names,
 filename/metadata versions and Python/platform tags across the full matrix.
-It retains one Linux source archive, plus one universal wheel for GraspKit or
-three native wheels for rCSFs. The canonical files are stored in the
+It retains one source archive from the Linux build and one native RelAtom CSF
+wheel per platform. The canonical files are stored in the
 **pypi-distributions** Actions artifact with SHA-256 hashes in the job summary.
 
 Both upload jobs depend directly on the successful `prepare` job. They each

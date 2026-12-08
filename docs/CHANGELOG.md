@@ -1,6 +1,6 @@
 # 修改历史 (Changelog)
 
-本文档记录 rCSFs 项目的重要修改和改进。
+本文档记录 RelAtom CSF 的重要修改和改进。
 
 ---
 
