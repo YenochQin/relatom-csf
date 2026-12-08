@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from _native_cli import main
 
-from rcsfs import convert_csfs, read_csfs, split_csfs_by_active_spaces
+from relatom_csf import convert_csfs, read_csfs, split_csfs_by_active_spaces
 
 
 def _source(tmp_path: Path) -> tuple[Path, Path]:

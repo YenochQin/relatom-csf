@@ -5,7 +5,7 @@ import pyarrow.parquet as pq
 import pytest
 from _descriptor_binding import seal
 
-from rcsfs import (
+from relatom_csf import (
     convert_csfs,
     restore_csfs_from_descriptors,
     seniority_to_printed_v,

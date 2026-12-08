@@ -1,4 +1,4 @@
-use _rcsfs::complete_csf::{CompleteCsfFile, Parity, SubshellState};
+use _relatom_csf::complete_csf::{CompleteCsfFile, Parity, SubshellState};
 use std::io::Cursor;
 
 const CSF: &str = include_str!("fixtures/complete.csf");

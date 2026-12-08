@@ -1,7 +1,7 @@
-use _rcsfs::descriptor_dataset::{
+use _relatom_csf::descriptor_dataset::{
     DescriptorRows, header_path, import_text, restore_text, restore_text_with_stats, select,
 };
-use _rcsfs::descriptor_operations::{
+use _relatom_csf::descriptor_operations::{
     filter_active_space, match_indices, merge, split_blocks, zero_first,
 };
 use std::fs;

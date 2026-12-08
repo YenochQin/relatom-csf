@@ -1,10 +1,10 @@
-use _rcsfs::complete_csf::CompleteCsfFile;
-use _rcsfs::csf_generation::{GenerationRequest, SubshellOccupation, generate_csfs};
-use _rcsfs::descriptor_dataset::{
+use _relatom_csf::complete_csf::CompleteCsfFile;
+use _relatom_csf::csf_generation::{GenerationRequest, SubshellOccupation, generate_csfs};
+use _relatom_csf::descriptor_dataset::{
     DatasetHeader, DatasetWriter, DescriptorRows, header_path, import_text, restore_text,
 };
-use _rcsfs::descriptor_operations::zero_first;
-use _rcsfs::interaction::{HamiltonianMode, InteractionMethod, select_interacting_csfs};
+use _relatom_csf::descriptor_operations::zero_first;
+use _relatom_csf::interaction::{HamiltonianMode, InteractionMethod, select_interacting_csfs};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};

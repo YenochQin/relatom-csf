@@ -1,5 +1,5 @@
-use _rcsfs::descriptor_dataset::{DescriptorRows, header_path, import_text};
-use _rcsfs::descriptor_operations::split_active_spaces;
+use _relatom_csf::descriptor_dataset::{DescriptorRows, header_path, import_text};
+use _relatom_csf::descriptor_operations::split_active_spaces;
 use std::{fs, path::Path};
 
 fn pair(root: &Path, stem: &str, space: &str) -> (std::path::PathBuf, std::path::PathBuf, String) {

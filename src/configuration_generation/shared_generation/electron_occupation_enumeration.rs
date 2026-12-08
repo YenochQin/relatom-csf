@@ -133,7 +133,7 @@ impl ReferenceConfiguration {
     /// # Examples
     ///
     /// ```
-    /// use _rcsfs::configuration_generation::{OccupationMode, ReferenceConfiguration};
+    /// use _relatom_csf::configuration_generation::{OccupationMode, ReferenceConfiguration};
     ///
     /// let reference = ReferenceConfiguration::from_spectroscopic("3s(2,i)3p(1,*)")?;
     /// assert_eq!(reference.shells[1].electrons, 1);

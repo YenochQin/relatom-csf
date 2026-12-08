@@ -1,9 +1,9 @@
 //! Generate a fixed relativistic occupation configuration from a TOML request.
-use _rcsfs::configuration_generation::{
+use _relatom_csf::configuration_generation::{
     GenerationRequest, Subshell, SubshellOccupation, generate_csfs,
 };
-use _rcsfs::descriptor_schema::{DescriptorLayout, DescriptorVersion};
-use _rcsfs::descriptor_v3::encode_v3;
+use _relatom_csf::descriptor_schema::{DescriptorLayout, DescriptorVersion};
+use _relatom_csf::descriptor_v3::encode_v3;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::fs::{self, OpenOptions};

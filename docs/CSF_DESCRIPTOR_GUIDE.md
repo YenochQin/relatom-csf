@@ -9,7 +9,7 @@ The [V3 generation plan](CSF_DESCRIPTOR_V3_PLAN.md) records the format design,
 validation cases and integration with the other repositories.
 
 ```python
-from rcsfs import DESCRIPTOR_VERSION, convert_csfs
+from relatom_csf import DESCRIPTOR_VERSION, convert_csfs
 
 assert DESCRIPTOR_VERSION == 3
 stats = convert_csfs("calculation.c", "calculation_desc.parquet")
@@ -74,7 +74,7 @@ fields cannot read a five-character half-integer such as `105/2`. Keep that
 case in the numeric dataset for consumers that support the full V3 range.
 
 ```python
-from rcsfs import descriptor_header_path, restore_csfs_from_descriptors
+from relatom_csf import descriptor_header_path, restore_csfs_from_descriptors
 
 basis = "calculation_desc.parquet"
 restore_csfs_from_descriptors(basis, descriptor_header_path(basis), "selected.c", indices=[0])
@@ -135,7 +135,7 @@ that needs explicit alignment, using zero-based block indices. An ambiguous
 block, duplicate identity in a paired block, or incompatible orbital order
 marks the affected block for full computation.
 
-For two selections from the same pool, `rcsfs.match_pool_csfs` takes the bound
+For two selections from the same pool, `relatom_csf.match_pool_csfs` takes the bound
 pool SHA-256 and one list of full-pool ordinals per selection, in descriptor row
 order. The matcher checks each ordinal against the actual V3 row and verifies
 that each subset block comes from one distinct full-pool block. The selection
@@ -163,7 +163,7 @@ the physical settings, phase conventions, and coverage of the old pair data.
 ## Python grouping and data selection
 
 ```python
-from rcsfs import read_csfs, select_csfs
+from relatom_csf import read_csfs, select_csfs
 
 header, frame = read_csfs(
     "calculation_desc.parquet",

@@ -1,3 +1,3 @@
 fn main() -> std::process::ExitCode {
-    _rcsfs::cli::main()
+    _relatom_csf::cli::main()
 }

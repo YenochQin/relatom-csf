@@ -34,6 +34,6 @@ pub mod cli;
 
 #[cfg(feature = "python")]
 #[pyo3::pymodule]
-fn _rcsfs(m: &pyo3::Bound<'_, pyo3::types::PyModule>) -> pyo3::PyResult<()> {
+fn _relatom_csf(m: &pyo3::Bound<'_, pyo3::types::PyModule>) -> pyo3::PyResult<()> {
     python_bindings::register(m)
 }

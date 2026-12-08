@@ -1,9 +1,9 @@
 //! Reversible V3 descriptors through the Rust text parsing API.
 
-use _rcsfs::complete_csf::CompleteCsfFile;
-use _rcsfs::csfs_descriptor::CSFDescriptorGenerator;
-use _rcsfs::descriptor_schema::DescriptorVersion;
-use _rcsfs::descriptor_v3::{encode_v3, restore_file};
+use _relatom_csf::complete_csf::CompleteCsfFile;
+use _relatom_csf::csfs_descriptor::CSFDescriptorGenerator;
+use _relatom_csf::descriptor_schema::DescriptorVersion;
+use _relatom_csf::descriptor_v3::{encode_v3, restore_file};
 use std::path::Path;
 
 #[test]
@@ -123,7 +123,7 @@ fn row_parser_accepts_closed_core_with_or_without_empty_peel_slots() {
 
 #[test]
 fn seniority_keeps_distinct_states_in_a_single_j_block() {
-    use _rcsfs::csf_generation::{GenerationRequest, SubshellOccupation, generate_csfs};
+    use _relatom_csf::csf_generation::{GenerationRequest, SubshellOccupation, generate_csfs};
     let file = generate_csfs(&GenerationRequest {
         core_subshells: Vec::new(),
         configuration: vec![SubshellOccupation {

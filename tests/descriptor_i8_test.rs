@@ -1,7 +1,7 @@
-use _rcsfs::configuration_generation::{GenerationRequest, SubshellOccupation, generate_csfs};
-use _rcsfs::csfs_descriptor::{CSFDescriptorGenerator, j_to_double_j};
-use _rcsfs::descriptor_schema::{DescriptorLayout, DescriptorVersion, encode_angular};
-use _rcsfs::descriptor_v3::{decode_v3_into, encode_v3};
+use _relatom_csf::configuration_generation::{GenerationRequest, SubshellOccupation, generate_csfs};
+use _relatom_csf::csfs_descriptor::{CSFDescriptorGenerator, j_to_double_j};
+use _relatom_csf::descriptor_schema::{DescriptorLayout, DescriptorVersion, encode_angular};
+use _relatom_csf::descriptor_v3::{decode_v3_into, encode_v3};
 
 #[test]
 fn angular_narrowing_checks_the_grasp_bound_before_casting() {
@@ -67,7 +67,7 @@ fn integer_encoder_and_decoder_validate_each_angular_channel() {
     let mut text = Vec::new();
     file.records[0].total_two_j = 1;
     file.write_to(&mut text).unwrap();
-    let mut file = _rcsfs::complete_csf::CompleteCsfFile::parse_reader(text.as_slice()).unwrap();
+    let mut file = _relatom_csf::complete_csf::CompleteCsfFile::parse_reader(text.as_slice()).unwrap();
     file.intermediate_couplings[0].two_j = 128;
     assert!(
         encode_v3(&file, &file.records[0], &mut row)

@@ -38,7 +38,7 @@ from benchmark_support import (
     verify_registered_transcript,
 )
 
-from rcsfs import estimate_disk_generation
+from relatom_csf import estimate_disk_generation
 
 REPORT_SCHEMA = "rcsfs-v2-generation-capacity/1"
 

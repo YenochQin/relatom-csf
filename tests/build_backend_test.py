@@ -35,8 +35,8 @@ def _wheels(
     native = tmp_path / f"{prefix}-py3-none-{platform}.whl"
     executable = "rcsfs.exe" if platform.startswith("win") else "rcsfs"
     with zipfile.ZipFile(library, "w") as z:
-        z.writestr("rcsfs/__init__.py", "# library API\n")
-        z.writestr("rcsfs/_rcsfs.so", b"extension")
+        z.writestr("relatom_csf/__init__.py", "# library API\n")
+        z.writestr("relatom_csf/_relatom_csf.so", b"extension")
         z.writestr(f"{prefix}.dist-info/METADATA", "Name: relatom-csf\nVersion: 3.0.0\n")
         z.writestr(f"{prefix}.dist-info/RECORD", "old record\n")
     with zipfile.ZipFile(native, "w") as z:
@@ -78,7 +78,7 @@ def test_merge_preserves_library_adds_executable_and_rehashes_record(
         binary = next(name for name in z.namelist() if ".data/scripts/" in name)
         assert z.read(binary) == payload
         assert z.getinfo(binary).external_attr >> 16 & 0o111
-        assert z.read("rcsfs/_rcsfs.so") == b"extension"
+        assert z.read("relatom_csf/_relatom_csf.so") == b"extension"
         assert not any(name.endswith("entry_points.txt") for name in z.namelist())
 
 

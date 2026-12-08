@@ -8,7 +8,7 @@ import _native_cli as cli
 import pytest
 import pyarrow.parquet as pq
 
-from rcsfs import (
+from relatom_csf import (
     descriptor_header_path,
     generate_csfs_from_transcript,
     get_parquet_info,

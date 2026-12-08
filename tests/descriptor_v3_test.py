@@ -9,7 +9,7 @@ import pyarrow.parquet as pq
 import pytest
 from _native_cli import main
 
-from rcsfs import (
+from relatom_csf import (
     DESCRIPTOR_VERSION,
     convert_csfs,
     descriptor_header_path,

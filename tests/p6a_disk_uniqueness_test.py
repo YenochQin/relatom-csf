@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from rcsfs import generate_csfs_from_transcript, get_parquet_info
+from relatom_csf import generate_csfs_from_transcript, get_parquet_info
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

@@ -1,4 +1,4 @@
-use _rcsfs::descriptor_dataset::{DescriptorRows, header_path, import_text, restore_text};
+use _relatom_csf::descriptor_dataset::{DescriptorRows, header_path, import_text, restore_text};
 use std::{fs, path::Path};
 
 const HEADER: &str = "Core subshells:\n  1s\nPeel subshells:\n  2s   3s\nCSF(s):\n";

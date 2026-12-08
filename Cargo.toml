@@ -1,7 +1,7 @@
 [package]
 name = "rCSFs"
 
-version = "4.3.1"
+version = "4.3.2"
 
 edition = "2024"
 license = "MIT"
@@ -20,9 +20,9 @@ include = [
     "/README.md",
     "/README.zh-CN.md",
     "/src/**/*.rs",
-    "/rcsfs/*.py",
-    "/rcsfs/*.pyi",
-    "/rcsfs/py.typed",
+    "/relatom_csf/*.py",
+    "/relatom_csf/*.pyi",
+    "/relatom_csf/py.typed",
 ]
 
 [features]
@@ -56,7 +56,7 @@ path = "src/bin/rcsfs.rs"
 required-features = ["cli"]
 
 [lib]
-name = "_rcsfs"
+name = "_relatom_csf"
 crate-type = ["cdylib", "rlib", "staticlib"]
 
 [profile.release]

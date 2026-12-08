@@ -1,6 +1,6 @@
 //! Exercise the installed-style executable with no Python command available.
 #![cfg(feature = "cli")]
-use _rcsfs::complete_csf::CompleteCsfFile;
+use _relatom_csf::complete_csf::CompleteCsfFile;
 use serde_json::Value;
 use std::{
     fs,
@@ -699,7 +699,7 @@ fn interactive_generation_saves_reusable_configuration() {
 fn lbl_source(dir: &Path, text: &Path) -> (PathBuf, PathBuf) {
     let input = dir.join("pool_desc.parquet");
     let header = dir.join("pool_header.toml");
-    _rcsfs::descriptor_dataset::import_text(text, &input, &header).unwrap();
+    _relatom_csf::descriptor_dataset::import_text(text, &input, &header).unwrap();
     (input, header)
 }
 
@@ -743,8 +743,8 @@ fn match_log_preserves_all_inputs() {
 
 #[test]
 fn lbl_three_layers_preserve_explicit_block_prefixes() {
-    use _rcsfs::descriptor_dataset::{DescriptorRows, header_path};
-    use _rcsfs::descriptor_operations::match_indices;
+    use _relatom_csf::descriptor_dataset::{DescriptorRows, header_path};
+    use _relatom_csf::descriptor_operations::match_indices;
     use sha2::{Digest, Sha256};
 
     let dir = tempfile::tempdir().unwrap();
@@ -955,7 +955,7 @@ fn lbl_three_layers_preserve_explicit_block_prefixes() {
 
 #[test]
 fn exact_basis_matching_preserves_coupling_and_marks_ambiguous_blocks() {
-    use _rcsfs::descriptor_dataset::{header_path, select};
+    use _relatom_csf::descriptor_dataset::{header_path, select};
     use serde_json::json as value;
 
     let dir = tempfile::tempdir().unwrap();
@@ -1096,8 +1096,8 @@ fn lbl_invalid_inputs_preserve_the_whole_batch() {
 
 #[test]
 fn lbl_retains_distinct_couplings_and_allows_equal_layers() {
-    use _rcsfs::descriptor_dataset::header_path;
-    use _rcsfs::descriptor_operations::match_indices;
+    use _relatom_csf::descriptor_dataset::header_path;
+    use _relatom_csf::descriptor_operations::match_indices;
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     let (input, header) = lbl_source(p, &fixture("descriptor_v3.c"));

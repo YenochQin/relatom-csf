@@ -1,4 +1,4 @@
-"""Type declarations for the native :mod:`rcsfs._rcsfs` extension."""
+"""Type declarations for the native :mod:`relatom_csf._relatom_csf` extension."""
 
 from typing import Literal, Protocol
 

@@ -358,7 +358,7 @@ def extension_metadata() -> ExtensionIdentity:
     measured. Recording the loaded module's hash lets a reader rebuild the
     reported tree and compare.
     """
-    import rcsfs._rcsfs as native
+    import relatom_csf._relatom_csf as native
 
     path = Path(str(native.__file__))
     return {

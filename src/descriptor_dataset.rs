@@ -441,7 +441,7 @@ impl DescriptorRows {
     ///
     /// The block table is read-only while the stream holds its validation state.
     /// ```compile_fail,E0616
-    /// use _rcsfs::descriptor_dataset::DescriptorRows;
+    /// use _relatom_csf::descriptor_dataset::DescriptorRows;
     ///
     /// fn clear_block_index(rows: &mut DescriptorRows) {
     ///     rows.header.block_lengths.clear();

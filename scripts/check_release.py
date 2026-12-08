@@ -30,17 +30,17 @@ NAME = "relatom-csf"
 WHEEL_NAME = NAME.replace("-", "_")
 SMOKE_FIXTURE = "tests/fixtures/descriptor_multiblock.c"
 LICENSE = "MIT"
-WHEEL_ROOTS = {"rcsfs", "rcsfs.libs", f"{WHEEL_NAME}.libs"}
+WHEEL_ROOTS = {WHEEL_NAME, f"{WHEEL_NAME}.libs"}
 WHEEL_REQUIRED = {
-    "rcsfs/__init__.py",
-    "rcsfs/_rcsfs.pyi",
-    "rcsfs/py.typed",
+    "relatom_csf/__init__.py",
+    "relatom_csf/_relatom_csf.pyi",
+    "relatom_csf/py.typed",
 }
 SDIST_PATTERNS = {
     "src/*.rs",
-    "rcsfs/*.py",
-    "rcsfs/*.pyi",
-    "rcsfs/py.typed",
+    "relatom_csf/*.py",
+    "relatom_csf/*.pyi",
+    "relatom_csf/py.typed",
     "Cargo.toml",
     "Cargo.toml.orig",
     "Cargo.lock",
@@ -63,8 +63,8 @@ SDIST_REQUIRED = {
     "build.rs",
     "build_backend.py",
     "src/lib.rs",
-    "rcsfs/__init__.py",
-    "rcsfs/py.typed",
+    "relatom_csf/__init__.py",
+    "relatom_csf/py.typed",
     "LICENSE",
     "licenses/GRASP-MIT.txt",
     "licenses/RUST-DEPENDENCIES.txt",
@@ -116,12 +116,12 @@ def check_archive(path: Path) -> tuple[str, bool]:
             assert not any(
                 name in names
                 for name in [
-                    "rcsfs/cli.py",
-                    "rcsfs/_cli_config.py",
-                    "rcsfs/_cli_log.py",
-                    "rcsfs/_csfg.py",
-                    "rcsfs/_csfg_cli.py",
-                    "rcsfs/_publication.py",
+                    "relatom_csf/cli.py",
+                    "relatom_csf/_cli_config.py",
+                    "relatom_csf/_cli_log.py",
+                    "relatom_csf/_csfg.py",
+                    "relatom_csf/_csfg_cli.py",
+                    "relatom_csf/_publication.py",
                 ]
             ), "Retired Python modules are packaged"
             assert archive.read(native_path).startswith(
@@ -177,7 +177,7 @@ def check_archive(path: Path) -> tuple[str, bool]:
                 binaries = [
                     name
                     for name in names
-                    if name.startswith("rcsfs/_rcsfs")
+                    if name.startswith("relatom_csf/_relatom_csf")
                     and name.endswith((".so", ".pyd"))
                 ]
                 assert len(binaries) == 1, (
@@ -245,21 +245,21 @@ def smoke(unpacked: Path) -> None:
     sys.path.insert(0, str(unpacked))
     from importlib.metadata import distribution
 
-    import rcsfs
-    from rcsfs import _rcsfs
+    import relatom_csf
+    from relatom_csf import _relatom_csf
 
-    assert Path(rcsfs.__file__).is_relative_to(unpacked)
-    assert Path(_rcsfs.__file__).is_relative_to(unpacked)
+    assert Path(relatom_csf.__file__).is_relative_to(unpacked)
+    assert Path(_relatom_csf.__file__).is_relative_to(unpacked)
     metadata = distribution(NAME)
-    assert rcsfs.__version__ == _rcsfs.__version__ == metadata.version
+    assert relatom_csf.__version__ == _relatom_csf.__version__ == metadata.version
     fixture = Path(__file__).resolve().parents[1] / SMOKE_FIXTURE
     descriptors = unpacked / "descriptor.parquet"
-    stats = rcsfs.convert_csfs(fixture, descriptors)
+    stats = relatom_csf.convert_csfs(fixture, descriptors)
     assert stats["success"] and stats["record_count"] == 2
     header = Path(stats["header_file"])
     restored = unpacked / "restored.c"
     assert (
-        rcsfs.restore_csfs_from_descriptors(descriptors, header, restored)[
+        relatom_csf.restore_csfs_from_descriptors(descriptors, header, restored)[
             "record_count"
         ]
         == 2
@@ -294,7 +294,7 @@ def smoke(unpacked: Path) -> None:
     info = json.loads(result.stdout)
     assert info["num_rows"] == stats["record_count"]
     assert info["key_value_metadata"]["descriptor_dtype"] == "int8"
-    assert rcsfs.seniority_to_printed_v(7, 4, 12, 2) == -1
+    assert relatom_csf.seniority_to_printed_v(7, 4, 12, 2) == -1
     print(
         f"Wheel library, Int8 descriptors and Python-free CLI passed: {metadata.version}"
     )

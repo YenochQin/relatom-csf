@@ -1,5 +1,5 @@
-use _rcsfs::descriptor_dataset::{DescriptorRows, header_path, import_text};
-use _rcsfs::descriptor_operations::split_blocks;
+use _relatom_csf::descriptor_dataset::{DescriptorRows, header_path, import_text};
+use _relatom_csf::descriptor_operations::split_blocks;
 use std::{fs, path::Path};
 
 #[test]

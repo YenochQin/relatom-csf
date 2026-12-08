@@ -1,4 +1,4 @@
-# rCSFs Guidelines
+# RelAtom CSF Guidelines
 
 ## Shell commands
 
@@ -6,10 +6,10 @@ All shell commands shown to the user, including replies, documentation, and copy
 
 ## Ownership and interfaces
 
-`rCSFs` owns CSF conversion, generation, V3 descriptors, restoration, and splitting. Rust code is in `src/`, the Python API in `rcsfs/`, and maintained tests in `tests/`. The PyPI distribution is `relatom-csf`. The Python import is `rcsfs` and the compiled extension is `rcsfs._rcsfs`. The product CLI is the native Rust executable in `src/cli/`; keep Python library APIs independent of command parsing.
+`relatom-csf` distributes the `relatom_csf` Python package and the native `rcsfs` command. The Python API lives in `relatom_csf/`, the extension in `relatom_csf._relatom_csf`, and the CLI implementation in `src/cli/`. Keep Python library APIs independent of command parsing.
 
 - Keep PyO3 bindings in `src/lib.rs` thin and put algorithms in Rust modules.
-- Public Python functions and types are defined by `rcsfs/__init__.py` and `rcsfs/_rcsfs.pyi`; update them together. Internal Rust types are not automatically Python exports.
+- Public Python functions and types are defined by `relatom_csf/__init__.py` and `relatom_csf/_relatom_csf.pyi`; update them together. Internal Rust types are not automatically Python exports.
 - Preserve `pathlib.Path` support and validate external inputs at the Python boundary.
 - Use `src/descriptor_schema.rs` for the V3 contract and `src/descriptor_v3.rs` for encoding, decoding, and restoration. Consult these files when changing formats rather than reproducing their schema elsewhere.
 
@@ -26,7 +26,7 @@ Choose the build output the task actually uses:
 
 - Rust algorithms: `cargo test` or a relevant test-name filter needs no wheel build.
 - Local installed wheel: `uv sync --no-editable --group lint` rebuilds the package when its source cache keys change.
-- Python tests here: pytest's `pythonpath = ["."]` selects the in-tree `rcsfs/` package. Refresh its extension after Rust changes; syncing the environment alone does not update it.
+- Python tests here: pytest's `pythonpath = ["."]` selects the in-tree `relatom_csf/` package. Refresh its extension after Rust changes; syncing the environment alone does not update it.
 - Distributable wheel: use the PEP 517 backend through `uv build --python .venv/bin/python`; it combines separately audited native-CLI and PyO3 wheels. A single direct Maturin build is only a component. Keep wheel and editable hooks, `.data/scripts` permissions, RECORD, sdist inclusion and release checks in sync.
 - Tools consumers use the PyPI dependency declared in `relatom-workflows/pyproject.toml`. To test this checkout with Tools, follow the workspace guide to install it into the Tools `.venv` from `relatom-workflows/`, then run the integration tests with that interpreter.
 
@@ -44,7 +44,7 @@ The maintained suite covers this repository's algorithms, APIs, CLI, and formats
 
 Put exploratory probes and one-off external comparisons under ignored `temp/`, outside Cargo/pytest discovery. Maintained tests can use ordinary temporary directories for I/O. Keep stable small fixtures in `tests/fixtures/` and add regression coverage for changed public behavior.
 
-Run affected Rust or Python tests; run both when crossing the binding or file-format boundary. Use `python -m pytest tests/rcsfs_test.py` for API checks, `ruff check <changed-paths>` for Python lint, and `basedpyright rcsfs/` for wrapper typing. CI and local test environments share the `test` dependency group; performance measurements use the scripts under `scripts/`. Expand to full suites when the affected contract is shared; documentation-only changes need example/link checks.
+Run affected Rust or Python tests; run both when crossing the binding or file-format boundary. Use `python -m pytest tests/rcsfs_test.py` for API checks, `ruff check <changed-paths>` for Python lint, and `basedpyright relatom_csf/` for wrapper typing. CI and local test environments share the `test` dependency group; performance measurements use the scripts under `scripts/`. Expand to full suites when the affected contract is shared; documentation-only changes need example/link checks.
 
 ## Commit attribution
 

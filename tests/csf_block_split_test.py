@@ -6,7 +6,7 @@ from pathlib import Path
 import _native_cli as cli
 import pytest
 
-from rcsfs import convert_csfs, read_csfs, split_csfs_by_j
+from relatom_csf import convert_csfs, read_csfs, split_csfs_by_j
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

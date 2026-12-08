@@ -50,11 +50,11 @@ jobs:
           import sys
           import sysconfig
 
-          artifact = {"darwin": "lib_rcsfs.dylib", "win32": "_rcsfs.dll"}.get(sys.platform, "lib_rcsfs.so")
+          artifact = {"darwin": "lib_relatom_csf.dylib", "win32": "_relatom_csf.dll"}.get(sys.platform, "lib_relatom_csf.so")
           suffix = sysconfig.get_config_var("EXT_SUFFIX")
           if not suffix:
               raise SystemExit("Python extension suffix is missing")
-          shutil.copy2(Path("target/release") / artifact, Path("rcsfs") / f"_rcsfs{suffix}")
+          shutil.copy2(Path("target/release") / artifact, Path("relatom_csf") / f"_relatom_csf{suffix}")
           executable = Path("target/release") / ("rcsfs.exe" if sys.platform == "win32" else "rcsfs")
           if not executable.is_file():
               raise SystemExit("Native CLI was not produced by the Rust tests")

@@ -128,7 +128,7 @@ def test_environment_identifies_the_source_and_the_binary() -> None:
         assert "dirty_paths" not in git
     extension = environment["extension"]
     assert extension["module_sha256"]
-    assert extension["module"].startswith("_rcsfs")
+    assert extension["module"].startswith("_relatom_csf")
 
 
 @pytest.mark.parametrize(

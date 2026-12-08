@@ -10,7 +10,7 @@ use std::collections::HashMap;
 /// A trailing parity sign is optional. Invalid values return an [`anyhow::Error`].
 ///
 /// ```
-/// use _rcsfs::csfs_descriptor::j_to_double_j;
+/// use _relatom_csf::csfs_descriptor::j_to_double_j;
 ///
 /// assert_eq!(j_to_double_j("3/2-")?, 3);
 /// assert_eq!(j_to_double_j("2")?, 4);

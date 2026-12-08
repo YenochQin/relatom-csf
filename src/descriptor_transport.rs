@@ -106,7 +106,7 @@ impl DescriptorVersion {
 /// # Examples
 ///
 /// ```
-/// use _rcsfs::descriptor_transport::{DescriptorLayout, DescriptorVersion};
+/// use _relatom_csf::descriptor_transport::{DescriptorLayout, DescriptorVersion};
 ///
 /// let layout = DescriptorLayout::new(DescriptorVersion::V3, 2);
 /// assert_eq!(layout.slot(1) + layout.two_j_offset(), 6);

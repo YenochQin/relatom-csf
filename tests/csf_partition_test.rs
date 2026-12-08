@@ -1,5 +1,5 @@
-use _rcsfs::descriptor_dataset::{DescriptorRows, header_path, import_text, read_header, select};
-use _rcsfs::descriptor_operations::zero_first;
+use _relatom_csf::descriptor_dataset::{DescriptorRows, header_path, import_text, read_header, select};
+use _relatom_csf::descriptor_operations::zero_first;
 use std::{
     fs,
     path::{Path, PathBuf},

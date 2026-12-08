@@ -4,9 +4,9 @@ Run commands from the `relatom-csf/` root unless stated otherwise. This subrepos
 
 ## Local environment and installed wheel
 
-```sh
+```fish
 uv sync --python 3.15 --no-editable --group lint
-source .venv/bin/activate
+source .venv/bin/activate.fish
 ```
 
 This repository's `pyproject.toml` declares a local PEP 517 backend that combines two Maturin builds and tracks Rust/Python source files in uv cache keys. Sync rebuilds and reinstalls the wheel when those inputs change. `--no-editable` preserves wheel installation. The `dev` dependency group includes Maturin for explicit local builds.
@@ -15,28 +15,28 @@ The paired Tools environment remains separate. Follow its own environment and de
 
 ## In-tree extension used by this repository's Python tests
 
-Pytest adds the repository root to its import path. Its `rcsfs/` package can therefore load a different extension from the installed wheel. For native builds using the default Cargo target directory:
+Pytest adds the repository root to its import path. Its `relatom_csf/` package can therefore load a different extension from the installed wheel. For native builds using the default Cargo target directory:
 
-```sh
-source .venv/bin/activate
+```fish
+source .venv/bin/activate.fish
 cargo build --release --features pyo3/extension-module,pyo3/generate-import-lib
-python - <<'COPY_EXTENSION'
+python -c '
 from pathlib import Path
 import shutil
 import sys
 import sysconfig
 
-artifact = {"darwin": "lib_rcsfs.dylib", "win32": "_rcsfs.dll"}.get(sys.platform, "lib_rcsfs.so")
+artifact = {"darwin": "lib_relatom_csf.dylib", "win32": "_relatom_csf.dll"}.get(sys.platform, "lib_relatom_csf.so")
 source = Path("target/release") / artifact
 suffix = sysconfig.get_config_var("EXT_SUFFIX")
 if not source.is_file() or not suffix:
     raise SystemExit("Expected native Cargo artifact or Python extension suffix is missing")
-shutil.copy2(source, Path("rcsfs") / f"_rcsfs{suffix}")
-COPY_EXTENSION
-python -c 'import rcsfs._rcsfs as extension; print(extension.__file__)'
+shutil.copy2(source, Path("relatom_csf") / f"_relatom_csf{suffix}")
+'
+python -c 'import relatom_csf._relatom_csf as extension; print(extension.__file__)'
 ```
 
-The copy derives the ABI suffix from the local interpreter and handles Linux/macOS/Windows library filenames. The shell block uses POSIX syntax; on Windows run the same Python copy logic with the activated local interpreter. Adjust the source path if Cargo uses a custom target directory or target triple; do not copy a library built for another interpreter or architecture. Then run the affected tests, for example `python -m pytest tests/rcsfs_test.py`.
+The copy derives the ABI suffix from the local interpreter and handles Linux/macOS/Windows library filenames. On Windows run the same Python copy logic with the activated local interpreter. If Cargo uses a custom target directory or target triple, use its output for the active interpreter and architecture. Then run `python -m pytest tests/rcsfs_test.py`.
 
 Rust tests use `cargo test --release --locked` with the local environment activated and do not require this extension copy.
 

@@ -14,7 +14,7 @@ from typing import Literal
 
 from polars import DataFrame
 
-from . import _rcsfs as _native
+from . import _relatom_csf as _native
 from ._types import (
     BasisMatch,
     CsfDatasetSplitStats,
@@ -325,6 +325,7 @@ def select_interacting_csfs(
 __all__ = [
     "DESCRIPTOR_VERSION",
     "MAX_PRINCIPAL_QUANTUM_NUMBER",
+    "BasisMatch",
     "CsfDatasetSplitStats",
     "CsfDatasetStats",
     "CsfGenerationEstimate",
@@ -344,7 +345,6 @@ __all__ = [
     "get_parquet_info",
     "match_csfs",
     "match_pool_csfs",
-    "BasisMatch",
     "merge_csfs",
     "partition_csfs",
     "read_csfs",

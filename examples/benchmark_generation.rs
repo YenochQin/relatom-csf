@@ -1,7 +1,7 @@
 //! Serial development baseline: retain per-occupation integer chunks and export once.
 //! This is a measurement harness, not the public transcript-generation API.
-use _rcsfs::complete_csf::CompleteCsfFile;
-use _rcsfs::configuration_generation::{
+use _relatom_csf::complete_csf::CompleteCsfFile;
+use _relatom_csf::configuration_generation::{
     ExcitationRequest, GenerationRequest, Subshell, enumerate_occupations, generate_csfs_parallel,
 };
 use anyhow::{Context, Result, ensure};
@@ -72,7 +72,7 @@ fn main() -> Result<()> {
             order
                 .entry((
                     block.total_two_j,
-                    block.parity == _rcsfs::complete_csf::Parity::Odd,
+                    block.parity == _relatom_csf::complete_csf::Parity::Odd,
                 ))
                 .or_default()
                 .push((chunk_index, block_index));

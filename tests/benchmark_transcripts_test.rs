@@ -12,7 +12,7 @@
 //! real run, because generating millions of records does not belong in the
 //! default test suite.
 
-use _rcsfs::csf_generation::{ExcitationRequest, enumerate_occupations};
+use _relatom_csf::csf_generation::{ExcitationRequest, enumerate_occupations};
 use sha2::{Digest, Sha256};
 
 const MANIFEST: &str = include_str!("fixtures/transcripts.toml");

@@ -1,5 +1,5 @@
-use _rcsfs::complete_csf::{CompleteCsfFile, Parity};
-use _rcsfs::csf_generation::{
+use _relatom_csf::complete_csf::{CompleteCsfFile, Parity};
+use _relatom_csf::csf_generation::{
     EnumeratedConfiguration, ExcitationRequest, GenerationRequest, Subshell, SubshellOccupation,
     enumerate_occupations, generate_csfs, generate_csfs_parallel,
 };
@@ -42,8 +42,8 @@ fn parallel_generation_preserves_task_order_and_records() {
 
 #[test]
 fn complete_integer_record_encodes_v3() {
-    use _rcsfs::descriptor_schema::{DescriptorLayout, DescriptorVersion};
-    use _rcsfs::descriptor_v3::encode_v3;
+    use _relatom_csf::descriptor_schema::{DescriptorLayout, DescriptorVersion};
+    use _relatom_csf::descriptor_v3::encode_v3;
     let generated = generate_csfs(&request(&[("2p", 1)], 1, 5)).unwrap();
     let layout = DescriptorLayout::new(DescriptorVersion::V3, generated.subshells.len());
     let mut descriptor = vec![0; layout.row_len()];
@@ -366,7 +366,7 @@ fn registered_rcsfgenerate_references_expand_individually() {
 
 fn closed_configuration(count: usize) -> GenerationRequest {
     let mut input = request(&[], 0, 0);
-    for n in 1..=_rcsfs::configuration_generation::MAX_PRINCIPAL_QUANTUM_NUMBER {
+    for n in 1..=_relatom_csf::configuration_generation::MAX_PRINCIPAL_QUANTUM_NUMBER {
         for l in 0..n.min(11) {
             for kappa in [l as i8, -(l as i8) - 1] {
                 if kappa == 0 {
@@ -401,7 +401,7 @@ fn twenty_subshell_limit_is_checked_without_truncation() {
 
 #[test]
 fn non_ascii_reference_orbital_returns_a_parse_error() {
-    use _rcsfs::csf_generation::ReferenceConfiguration;
+    use _relatom_csf::csf_generation::ReferenceConfiguration;
 
     let error = ReferenceConfiguration::from_spectroscopic("2s(2,i)3δ(1,*)").unwrap_err();
     assert!(error.to_string().contains("ASCII orbital letter"));
@@ -413,7 +413,7 @@ fn non_ascii_reference_orbital_returns_a_parse_error() {
 
 #[test]
 fn reference_and_active_lists_accept_only_supported_physical_orbitals() {
-    use _rcsfs::csf_generation::{Orbital, ReferenceConfiguration};
+    use _relatom_csf::csf_generation::{Orbital, ReferenceConfiguration};
 
     for label in ["3δ", "3ｄ", "3D", "3j", "0s", "1p", "2d", "3f", "31s"] {
         assert!(label.parse::<Orbital>().is_err(), "{label}");
@@ -538,7 +538,7 @@ fn excitation_transcript(core: u8, reference: &str, active: &str, excitations: i
 
 #[test]
 fn normalized_inputs_preserve_closed_cores_and_pair_only_missing_shells() {
-    use _rcsfs::csf_generation::{OccupationMode, Orbital};
+    use _relatom_csf::csf_generation::{OccupationMode, Orbital};
     for (core, reference, active, electrons) in [
         (5, "4f(2,*)", "4f", 54u16),
         (6, "5f(2,*)", "5f", 86),
@@ -656,8 +656,8 @@ fn parallel_state_prefixes_preserve_records_and_order() {
 
 #[test]
 fn memory_writer_preserves_explicit_relativistic_coupling_order() {
-    use _rcsfs::configuration_generation::write_generated_csfs;
-    use _rcsfs::descriptor_dataset::{DescriptorRows, header_path};
+    use _relatom_csf::configuration_generation::write_generated_csfs;
+    use _relatom_csf::descriptor_dataset::{DescriptorRows, header_path};
     let generated = generate_csfs(&request(&[("3s", 1), ("1s", 1), ("2s", 1)], 1, 1)).unwrap();
     let directory = tempfile::tempdir().unwrap();
     let descriptor = directory.path().join("basis_desc.parquet");

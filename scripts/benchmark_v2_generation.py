@@ -56,7 +56,7 @@ from benchmark_support import (
     verify_registered_transcript,
 )
 
-from rcsfs import _rcsfs
+from relatom_csf import _relatom_csf
 
 REPORT_SCHEMA = "rcsfs-v2-generation-benchmark/1"
 
@@ -235,7 +235,7 @@ def _run_once_in_process(
         # is a generation measurement rather than a filesystem measurement.
         started = time.perf_counter()
         try:
-            stats = _rcsfs.generate_csfs_from_transcript(
+            stats = _relatom_csf.generate_csfs_from_transcript(
                 transcript,
                 str(paths["descriptor"]),
                 threads=threads,

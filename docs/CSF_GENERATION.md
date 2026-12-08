@@ -52,7 +52,7 @@ does not mean a nonrelativistic `2p^2` reference distributed across both.
 ## Rust interface
 
 ```rust
-use _rcsfs::configuration_generation::{GenerationRequest, SubshellOccupation, generate_csfs};
+use _relatom_csf::configuration_generation::{GenerationRequest, SubshellOccupation, generate_csfs};
 
 fn main() -> anyhow::Result<()> {
     let request = GenerationRequest {
@@ -89,7 +89,7 @@ the returned codec representation retains the printed sparse couplings.
 ## Limits and failure behavior
 
 - Orbitals must satisfy `1 <= n <= 30`, `0 <= l < n`, and `l <= 10`.
-  Python callers can read the generator limit from `rcsfs.MAX_PRINCIPAL_QUANTUM_NUMBER`.
+  Python callers can read the generator limit from `relatom_csf.MAX_PRINCIPAL_QUANTUM_NUMBER`.
 - At most 20 peel subshells may have nonzero occupations, matching `GEN`.
 - Every occupation must be within the relativistic subshell capacity. Core
   duplicates, peel duplicates and core/peel overlaps are errors.

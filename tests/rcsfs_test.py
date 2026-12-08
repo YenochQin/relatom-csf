@@ -4,9 +4,9 @@ from typing import Literal
 
 import pytest
 
-import rcsfs
-from rcsfs import (
-    _rcsfs,
+import relatom_csf
+from relatom_csf import (
+    _relatom_csf,
     convert_csfs,
     descriptor_header_path,
     generate_csfs_from_transcript,
@@ -23,9 +23,9 @@ E1_CC1AS1_TRANSCRIPT = FIXTURES_DIR / "e1_cc1as1.rcsfgenerate"
 
 
 def test_retired_csfg_api_is_absent_from_package_and_extension() -> None:
-    assert not hasattr(rcsfs, "CsfgGenerationStats")
-    assert not hasattr(rcsfs, "generate_csfgs")
-    assert not hasattr(_rcsfs, "generate_csfgs")
+    assert not hasattr(relatom_csf, "CsfgGenerationStats")
+    assert not hasattr(relatom_csf, "generate_csfgs")
+    assert not hasattr(_relatom_csf, "generate_csfgs")
 
 
 def test_end_to_end_public_python_api_defaults_to_v3(tmp_path: Path) -> None:
@@ -83,7 +83,7 @@ def test_match_pool_csfs_verifies_reordered_rows_and_explicit_blocks(
     target = write_subset("target", [[10], [3, 4, 0], [5], [8]])
     old = [0, 1, 3, 7, 9, 10]
     new = [10, 3, 4, 0, 5, 8]
-    result = rcsfs.match_pool_csfs(source, target, pool, old, new, pool_sha256=digest)
+    result = relatom_csf.match_pool_csfs(source, target, pool, old, new, pool_sha256=digest)
     assert result["method"] == "full_pool"
     assert [b["origin_block"] for b in result["blocks"]] == [3, 0, 1, 2]
     assert [b["rows"] for b in result["blocks"]] == [
@@ -110,18 +110,18 @@ def test_match_pool_csfs_verifies_reordered_rows_and_explicit_blocks(
     with pytest.raises(
         OSError, match="target subset row 2 differs from full-pool row 3"
     ):
-        rcsfs.match_pool_csfs(
+        relatom_csf.match_pool_csfs(
             source, target, pool, old, [10, 4, 3, 0, 5, 8], pool_sha256=digest
         )
     with pytest.raises(OSError, match="different full pool"):
-        rcsfs.match_pool_csfs(source, target, pool, old, new, pool_sha256="0" * 64)
+        relatom_csf.match_pool_csfs(source, target, pool, old, new, pool_sha256="0" * 64)
     with pytest.raises(OSError, match="duplicate full-pool index 4"):
-        rcsfs.match_pool_csfs(
+        relatom_csf.match_pool_csfs(
             source, target, pool, old, [10, 3, 4, 4, 5, 8], pool_sha256=digest
         )
     mixed = write_subset("mixed", [[0, 10]])
     with pytest.raises(OSError, match="does not preserve full-pool block"):
-        rcsfs.match_pool_csfs(source, mixed, pool, old, [0, 10], pool_sha256=digest)
+        relatom_csf.match_pool_csfs(source, mixed, pool, old, [0, 10], pool_sha256=digest)
 
 
 def _interaction_inputs(tmp_path: Path) -> tuple[Path, Path]:
@@ -279,7 +279,7 @@ def test_generate_csfs_from_transcript_reports_failure(tmp_path: Path) -> None:
 def test_maximum_principal_quantum_number_roundtrip(
     tmp_path: Path, storage: Literal["disk", "memory"]
 ) -> None:
-    assert rcsfs.MAX_PRINCIPAL_QUANTUM_NUMBER == 30
+    assert relatom_csf.MAX_PRINCIPAL_QUANTUM_NUMBER == 30
     transcript = "* ! Orbital order\n0\n30n(1,*)\n*\n30n\n19,21\n0\nn\n"
     output = tmp_path / "basis_desc.parquet"
     stats = generate_csfs_from_transcript(

@@ -62,7 +62,7 @@ lint = [
 [tool.maturin]
 bindings = "pyo3"
 python-source = "."
-module-name = "rcsfs._rcsfs"
+module-name = "relatom_csf._relatom_csf"
 features = ["pyo3/extension-module", "pyo3/generate-import-lib"]
 strip = true
 # The source archive is a buildable release, not the development workspace.
@@ -84,9 +84,9 @@ cache-keys = [
     { file = "build.rs" },
     { file = "build_backend.py" },
     { file = "src/**/*.rs" },
-    { file = "rcsfs/**/*.py" },
-    { file = "rcsfs/**/*.pyi" },
-    { file = "rcsfs/py.typed" },
+    { file = "relatom_csf/**/*.py" },
+    { file = "relatom_csf/**/*.pyi" },
+    { file = "relatom_csf/py.typed" },
     { file = "README.md" },
     { file = "LICENSE" },
     { file = "licenses/*.txt" },
@@ -95,7 +95,7 @@ cache-keys = [
 [tool.basedpyright]
 venvPath = "."
 venv = ".venv"
-include = ["rcsfs"]
+include = ["relatom_csf"]
 pythonVersion = "3.15"
 typeCheckingMode = "strict"
 
@@ -120,9 +120,5 @@ testpaths = ["tests"]
 # Disable the retired plugin in environments created before its removal.
 # pytest-speed 0.3.5 registers conflicting option destinations on pytest 9.2.
 addopts = "--ignore=temp -p no:speed"
-# `[tool.maturin] python-source = "."` makes this repository the package root,
-# so the checkout's `rcsfs/` must win over the wheel `uv sync` installed in the
-# shared environment. Without this, the bare `pytest` script resolves `rcsfs`
-# from site-packages and the suite silently tests whatever revision was last
-# synced instead of the working tree.
+# Test the checkout's Python package and its staged extension before site-packages.
 pythonpath = ["."]

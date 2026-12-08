@@ -1,6 +1,6 @@
 //! Ordering, merging and text/descriptor export for already-generated CSF
 //! chunks, plus the transcript-to-file convenience entry point used by both
-//! the `generate_transcript_csfs` example and the `rcsfs.generate_csfs_from_transcript`
+//! the `generate_transcript_csfs` example and the `relatom_csf.generate_csfs_from_transcript`
 //! PyO3 binding. Keeping this logic in one place means the example and the
 //! Python binding cannot silently drift apart.
 
@@ -244,7 +244,7 @@ pub struct TranscriptGenerationStats {
 /// resulting CSFs, and publish a V3 Parquet/TOML descriptor pair.
 ///
 /// `transcript` is consumed purely in memory: this is the single entry point
-/// backing `rcsfs.generate_csfs_from_transcript`, so an interactive caller
+/// backing `relatom_csf.generate_csfs_from_transcript`, so an interactive caller
 /// never needs to write its collected answers to a transcript file on disk.
 ///
 /// Parsing errors from [`ExcitationRequest::from_transcript`] are returned

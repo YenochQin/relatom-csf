@@ -28,13 +28,13 @@
 use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 
-use _rcsfs::complete_csf::{CompleteCsfFile, CsfRecord, OccupiedSubshell};
-use _rcsfs::csf_generation::{
+use _relatom_csf::complete_csf::{CompleteCsfFile, CsfRecord, OccupiedSubshell};
+use _relatom_csf::csf_generation::{
     EnumeratedOccupations, ExcitationRequest, GenerationRequest, Subshell, SubshellOccupation,
     enumerate_occupations, generate_csfs,
 };
-use _rcsfs::descriptor_schema::{DescriptorLayout, DescriptorVersion};
-use _rcsfs::descriptor_v3::{decode_v3_into, encode_v3};
+use _relatom_csf::descriptor_schema::{DescriptorLayout, DescriptorVersion};
+use _relatom_csf::descriptor_v3::{decode_v3_into, encode_v3};
 use anyhow::{Context, Result, ensure};
 
 const ORBITAL_LETTERS: [char; 7] = ['s', 'p', 'd', 'f', 'g', 'h', 'i'];

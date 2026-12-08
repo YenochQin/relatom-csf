@@ -1,6 +1,6 @@
 //! Generate CSFs from an rcsfgenerate transcript using the Rust generator.
-use _rcsfs::complete_csf::CompleteCsfFile;
-use _rcsfs::configuration_generation::{
+use _relatom_csf::complete_csf::CompleteCsfFile;
+use _relatom_csf::configuration_generation::{
     ExcitationRequest, GenerationRequest, enumerate_occupations, generate_csfs_parallel,
     write_generated_csfs,
 };
@@ -44,7 +44,7 @@ fn main() -> Result<()> {
     let chunks = generate_csfs_parallel(&requests, threads)?;
     let generation_seconds = start.elapsed().as_secs_f64();
     // Ordering, merging and file output are now one call (write_generated_csfs,
-    // shared with the rcsfs.generate_csfs_from_transcript PyO3 binding), so
+    // shared with the relatom_csf.generate_csfs_from_transcript PyO3 binding), so
     // they are timed together rather than as separate organization/output phases.
     let start = Instant::now();
     let write_stats = write_generated_csfs(&occupations.core_subshells, &chunks, &output)?;

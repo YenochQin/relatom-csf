@@ -8,7 +8,7 @@ import pyarrow.parquet as pq
 import pytest
 from _descriptor_binding import seal
 
-from rcsfs import (
+from relatom_csf import (
     CsfHeaderData,
     convert_csfs,
     descriptor_header_path,

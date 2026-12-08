@@ -10,7 +10,7 @@ import polars as pl
 import pyarrow.parquet as pq
 import pytest
 
-from rcsfs import (
+from relatom_csf import (
     CsfGenerationEstimate,
     estimate_disk_generation,
     generate_csfs_from_transcript,

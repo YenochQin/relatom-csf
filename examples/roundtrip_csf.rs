@@ -1,4 +1,4 @@
-use _rcsfs::complete_csf::CompleteCsfFile;
+use _relatom_csf::complete_csf::CompleteCsfFile;
 use anyhow::{Context, Result, ensure};
 use std::env;
 use std::fs::{File, OpenOptions};

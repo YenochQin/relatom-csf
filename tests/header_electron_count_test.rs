@@ -1,4 +1,4 @@
-use _rcsfs::descriptor_dataset::{DescriptorRows, header_path, import_text, read_header};
+use _relatom_csf::descriptor_dataset::{DescriptorRows, header_path, import_text, read_header};
 use std::fs;
 
 #[test]
