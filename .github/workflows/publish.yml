@@ -17,7 +17,7 @@ on:
         default: true
         type: boolean
       reuse_pypi_run_id:
-        description: "Original validated run ID for a PyPI-only retry"
+        description: "Original run ID or github-release for a PyPI-only retry"
         default: ""
         type: string
       github_release:
@@ -62,7 +62,7 @@ jobs:
               raise SystemExit("Run this workflow from main.")
           if os.environ["REUSE_RUN_ID"]:
               if os.environ["PUBLISH_PYPI"] != "true" or os.environ["CREATE_GITHUB_RELEASE"] == "true":
-                  raise SystemExit("To reuse an original run, turn on publish_pypi and turn off github_release.")
+                  raise SystemExit("To reuse release files, turn on publish_pypi and turn off github_release.")
           else:
               expected = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
               if os.environ["RELEASE_VERSION"] != expected:
@@ -171,7 +171,7 @@ jobs:
         env:
           RELEASE_VERSION: ${{ inputs.version }}
         run: python scripts/prepare_publish.py --artifacts artifacts --outdir dist --version "$RELEASE_VERSION"
-      - name: Verify and stage packages from the original run
+      - name: Verify and stage the original release packages
         if: ${{ inputs.reuse_pypi_run_id != '' }}
         env:
           GH_TOKEN: ${{ github.token }}

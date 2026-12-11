@@ -138,7 +138,7 @@ completing a build does not start a publication. Its inputs are:
 | `version` | Required | Package version. For a new build, use the current source version `4.3.3`. |
 | `publish_pypi` | Off | Upload the validated packages to PyPI. |
 | `pypi_attestations` | On | Generate PyPI publishing provenance. This option applies to the PyPI job. |
-| `reuse_pypi_run_id` | Empty | Reuse the validated packages from the specified Actions run for a PyPI-only retry. |
+| `reuse_pypi_run_id` | Empty | Reuse validated packages from a run ID, or enter `github-release` to recover a published release. |
 | `github_release` | Off | Create a GitHub Release using the same packages. |
 | `draft` | On | Keep the GitHub Release as a draft; turn off only for formal publication. |
 
@@ -191,7 +191,7 @@ these inputs.
 | `publish_pypi` | On |
 | `github_release` | Off |
 | `pypi_attestations` | Off for this retry during the Sigstore outage. |
-| `reuse_pypi_run_id` | The numeric ID after `/actions/runs/` in the URL of the original run whose `prepare` job succeeded. |
+| `reuse_pypi_run_id` | The original run ID, or `github-release` if the Actions artifact is unavailable and the GitHub Release is already published. |
 
 The retry downloads the original run's unexpired **pypi-distributions**
 artifact. It verifies the archive digest, source version, and package
@@ -200,6 +200,10 @@ filenames and SHA-256 digests must match. The build matrix is skipped, so
 the original package bytes are reused. The PyPI job still uses Trusted
 Publishing and validates metadata. Uploads made with attestations off carry
 no PyPI publishing attestation.
+
+With `github-release`, the workflow verifies the published tag and source
+version, downloads its distribution assets, and checks their SHA-256 digests
+against both the GitHub asset metadata and the published `SHA256SUMS`.
 
 ### GitHub Release behavior
 

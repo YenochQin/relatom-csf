@@ -98,10 +98,11 @@ def source_version(repository: str, sha: str) -> str:
     return version
 
 
-def validate_tag(repository: str, tag: str, sha: str) -> None:
+def validate_tag(repository: str, tag: str, sha: str, *, required: bool = False) -> None:
     refs = api(repository, f"git/matching-refs/tags/{quote(tag, safe='')}")
     refs = [ref for ref in refs if ref["ref"] == f"refs/tags/{tag}"]
     if not refs:
+        require(not required, f"Missing tag {tag} for the GitHub Release.")
         return
     target = refs[0]["object"]
     for _ in range(10):
@@ -162,9 +163,50 @@ def download_prepared_packages(
     return artifact, data
 
 
+def stage_published_release(repository: str, version: str, output: Path) -> None:
+    require(re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", version) is not None, "Use a stable three-part version.")
+    tag = f"v{version}"
+    release = api(repository, f"releases/tags/{tag}")
+    require(release["tag_name"] == tag and not release["draft"], f"Expected a published GitHub Release for {tag}.")
+    sha = release["target_commitish"]
+    require(re.fullmatch(r"[0-9a-f]{40}", sha) is not None, "The GitHub Release must record its exact source commit.")
+    validate_tag(repository, tag, sha, required=True)
+    require(version == source_version(repository, sha), "Requested version must match the GitHub Release source.")
+
+    assets = {
+        asset["name"]: asset for asset in release["assets"]
+        if asset["name"] == "SHA256SUMS" or asset["name"].endswith((".whl", ".tar.gz"))
+    }
+    require("SHA256SUMS" in assets, "Missing GitHub Release SHA256SUMS.")
+    distribution_names = sorted(name for name in assets if name != "SHA256SUMS")
+    require(all(re.fullmatch(r"[A-Za-z0-9_.+-]+\.(whl|tar\.gz)", name) for name in distribution_names),
+            "Unexpected GitHub Release asset filename.")
+    with tempfile.TemporaryDirectory(prefix=".pypi-retry-", dir=output.parent) as temporary:
+        staged = Path(temporary) / "dist"
+        staged.mkdir()
+        checksums: list[str] = []
+        for name in [*distribution_names, "SHA256SUMS"]:
+            asset = assets[name]
+            data = gh("api", "-H", "Accept: application/octet-stream",
+                      f"repos/{repository}/releases/assets/{asset['id']}")
+            digest = hashlib.sha256(data).hexdigest()
+            require(asset.get("digest") == f"sha256:{digest}", f"GitHub Release asset SHA-256 mismatch: {name}")
+            if name == "SHA256SUMS":
+                require(data == "".join(checksums).encode(), "GitHub Release SHA256SUMS does not match the distributions.")
+            else:
+                (staged / name).write_bytes(data)
+                checksums.append(f"{digest}  {name}\n")
+        validate_files(sorted(staged.iterdir()), version)
+        staged.rename(output)
+    print(f"Staged {len(distribution_names)} original distributions from GitHub Release {tag} ({sha}).")
+
+
 def stage_pypi_retry(repository: str, run_id: str, version: str, output: Path) -> None:
-    require(re.fullmatch(r"[1-9]\d*", run_id) is not None, "Run ID must be a positive integer.")
     require(not output.exists() and not output.is_symlink(), f"Output already exists: {output}")
+    if run_id == "github-release":
+        stage_published_release(repository, version, output)
+        return
+    require(re.fullmatch(r"[1-9]\d*", run_id) is not None, "Enter a positive run ID or github-release.")
     run = api(repository, f"actions/runs/{run_id}")
     require(run["status"] == "completed", "The original release run must be complete.")
     jobs = [job for page in pages(repository, f"actions/runs/{run_id}/jobs?filter=all") for job in page["jobs"]]

@@ -83,6 +83,8 @@ class GitHubReleaseTests(unittest.TestCase):
         }
         self.refs = []
         self.releases = []
+        self.release_assets = {}
+        self.published_release = {}
         self.created = []
         self.bad_source_version = False
         self.expected_draft = True
@@ -111,6 +113,11 @@ class GitHubReleaseTests(unittest.TestCase):
             result = [{"artifacts": [self.artifact]}]
         elif endpoint.startswith("releases?"):
             result = [self.releases]
+        elif endpoint == f"releases/tags/{TAG}":
+            result = self.published_release
+        elif endpoint.startswith("releases/assets/"):
+            self.assertIn("Accept: application/octet-stream", args)
+            return self.release_assets[int(endpoint.rsplit("/", 1)[1])]
         elif endpoint.startswith("git/matching-refs/tags/"):
             result = self.refs
         elif endpoint.startswith("git/tags/"):
@@ -153,6 +160,41 @@ class GitHubReleaseTests(unittest.TestCase):
             self.stage_retry(output)
             self.assertEqual({p.name: p.read_bytes() for p in output.iterdir()}, self.files)
         self.assertFalse(self.created)
+
+    def configure_published_release(self) -> None:
+        self.refs = [{"ref": f"refs/tags/{TAG}", "object": {"type": "commit", "sha": SHA}}]
+        payloads = dict(self.files)
+        payloads["SHA256SUMS"] = "".join(
+            f"{hashlib.sha256(payload).hexdigest()}  {name}\n"
+            for name, payload in sorted(self.files.items())
+        ).encode()
+        self.release_assets = dict(enumerate(payloads.values(), 1))
+        self.published_release = {
+            "tag_name": TAG, "draft": False, "target_commitish": SHA,
+            "assets": [
+                {"id": index, "name": name, "digest": f"sha256:{hashlib.sha256(payload).hexdigest()}"}
+                for index, (name, payload) in enumerate(payloads.items(), 1)
+            ],
+        }
+
+    def test_pypi_retry_stages_published_release_without_the_original_run(self) -> None:
+        self.configure_published_release()
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "dist"
+            with patch.object(release, "gh", side_effect=self.fake_gh):
+                release.stage_pypi_retry(REPO, "github-release", VERSION, output)
+            self.assertEqual({p.name: p.read_bytes() for p in output.iterdir()}, self.files)
+        self.assertFalse(self.created)
+
+    def test_pypi_retry_rejects_altered_release_asset(self) -> None:
+        self.configure_published_release()
+        self.release_assets[1] = b"changed during download"
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "dist"
+            with patch.object(release, "gh", side_effect=self.fake_gh):
+                with self.assertRaisesRegex(ValueError, "asset SHA-256"):
+                    release.stage_pypi_retry(REPO, "github-release", VERSION, output)
+            self.assertFalse(output.exists())
 
     def test_pypi_retry_rejects_artifact_that_differs_from_github_release(self) -> None:
         assets = self.published_assets()
