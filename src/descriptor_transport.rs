@@ -19,7 +19,7 @@ pub const DESCRIPTOR_DTYPE: &str = "int8";
 pub fn encode_angular(two_j: u16, field: &str) -> Result<i8> {
     ensure!(
         two_j <= MAX_TWO_J,
-        "{field}={two_j} exceeds the descriptor angular bound 2J/2K <= {MAX_TWO_J} (GRASP |2J+1| <= 127)"
+        "{field}={two_j} exceeds the V3 angular bound 2J/2K <= {MAX_TWO_J}"
     );
     i8::try_from(two_j + 1).context("descriptor angular value does not fit Int8")
 }
@@ -265,13 +265,13 @@ pub fn validate_output_schema(
 }
 
 // The first line is the only byte range excluded from source_header_sha256.
-const DIGEST_PREFIX: &str = "descriptor_sha256 = \"";
+const DIGEST_PREFIX: &str = "csf_sha256 = \"";
 const EMPTY_DIGEST: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
 pub(crate) fn header_binding(bytes: &[u8]) -> Result<(&str, &[u8])> {
     let (line, body) = bytes
         .split_at_checked(DIGEST_PREFIX.len() + 64 + 2)
-        .context("missing descriptor_sha256 header line")?;
+        .context("missing csf_sha256 header line")?;
     let digest = std::str::from_utf8(line)?
         .strip_prefix(DIGEST_PREFIX)
         .and_then(|line| line.strip_suffix("\"\n"))
@@ -279,7 +279,7 @@ pub(crate) fn header_binding(bytes: &[u8]) -> Result<(&str, &[u8])> {
             s.bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         })
-        .context("invalid descriptor_sha256 header line")?;
+        .context("invalid csf_sha256 header line; regenerate the descriptor pair")?;
     Ok((digest, body))
 }
 
@@ -308,7 +308,7 @@ pub(crate) fn seal_descriptor_header(header: &Path, descriptor: &Path) -> Result
 
 /// Compute the lowercase hexadecimal SHA-256 of the TOML sidecar body.
 ///
-/// The first line must carry a valid `descriptor_sha256` marker and is excluded
+/// The first line must carry a valid `csf_sha256` marker and is excluded
 /// from the hash. The result is the Parquet footer's `source_header_sha256` value.
 pub fn hash_header_file(header_path: &Path) -> Result<String> {
     let bytes = std::fs::read(header_path)?;

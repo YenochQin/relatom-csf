@@ -54,7 +54,7 @@ fn parse_v3_state_field(field: &str) -> Result<Option<SubshellState>> {
                 .trim()
                 .parse()
                 .with_context(|| format!("invalid seniority {seniority:?}"))?;
-            ensure!(seniority <= 9, "seniority exceeds one GRASP output digit");
+            ensure!(seniority <= 9, "seniority exceeds the one-digit CSF text field");
             (Some(seniority), j_value)
         }
         None => (None, trimmed),

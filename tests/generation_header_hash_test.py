@@ -5,8 +5,8 @@ import tomllib
 from pathlib import Path
 
 import _native_cli as cli
-import pytest
 import pyarrow.parquet as pq
+import pytest
 
 from relatom_csf import (
     descriptor_header_path,
@@ -24,7 +24,7 @@ def _assert_binding(descriptors: Path, header: Path) -> str:
     expected = hashlib.sha256(raw.split(b"\n", 1)[1]).hexdigest()
     document = tomllib.loads(raw.decode())
     assert (
-        document["descriptor_sha256"]
+        document["csf_sha256"]
         == hashlib.sha256(descriptors.read_bytes()).hexdigest()
     )
     symmetries = pq.read_table(
@@ -89,9 +89,11 @@ def test_generated_descriptor_binding_survives_cli_publication(
     descriptors = tmp_path / descriptor_name
     header = descriptor_header_path(descriptors)
     original_hash = _assert_binding(descriptors, header)
-    assert tomllib.loads(header.read_text())["header_info"]["electron_count"] == (
-        2 + 2 * core
-    )
+    assert tomllib.loads(header.read_text())["csf_info"] == {
+        "inactive_core": ["1s"] if core else [],
+        "peel_subshells": ["2s"],
+        "electron_count": 2 + 2 * core,
+    }
     assert not list(tmp_path.glob("*.c"))
     restored = tmp_path / "restored.c"
     restore_csfs_from_descriptors(descriptors, header, restored)
@@ -125,7 +127,7 @@ def test_disk_api_binds_completed_header_and_rejects_tampering(
     _assert_binding(descriptors, header)
     electrons = 2 + 2 * core
     assert (
-        tomllib.loads(header.read_text())["header_info"]["electron_count"] == electrons
+        tomllib.loads(header.read_text())["csf_info"]["electron_count"] == electrons
     )
     restored = tmp_path / "restored.c"
     restore_csfs_from_descriptors(descriptors, header, restored)

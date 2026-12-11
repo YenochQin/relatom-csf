@@ -89,9 +89,8 @@ cargo tree --locked --no-default-features --features cli
 
 The dependency tree must not contain `pyo3` or `pyo3-arrow`. The executable is
 `target/release/rcsfs` (`rcsfs.exe` on Windows). The native executable tests clear
-`PATH` and exercise generation, configuration, file protection and descriptor
-round trips. They use only maintained fixtures and small synthetic models.
-They do not run GRASP or validate scientific accuracy. The separate
+`PATH` and exercise generation, configuration, file protection, and CSF file round trips using maintained fixtures and small
+synthetic models. The
 [cross-platform CI workflow](../.github/workflows/ci.yml) tests the three release
 platforms; executing one platform locally does not validate the others.
 

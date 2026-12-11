@@ -130,7 +130,7 @@ fn build_physical_states(two_j: u16, population: u16) -> Result<Vec<PhysicalStat
             (25, 5),
         ],
         _ => {
-            bail!("GRASP has no state table for 2j={two_j}, electron/hole occupation={population}")
+            bail!("no subshell state table for 2j={two_j}, electron/hole occupation={population}")
         }
     };
     Ok(pairs

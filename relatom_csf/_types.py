@@ -25,10 +25,11 @@ class CsfDatasetSplitStats(TypedDict):
 
 
 class CsfHeaderInfo(TypedDict):
-    """Source header lines and total electrons, including the closed core."""
+    """Ordered core and peel orbitals and the total electron count."""
 
-    header_lines: list[str]
-    electron_count: NotRequired[int]
+    inactive_core: list[str]
+    peel_subshells: list[str]
+    electron_count: int
 
 
 class CsfBlockRecord(TypedDict):
@@ -58,8 +59,8 @@ class CsfDataStats(TypedDict):
 class CsfHeaderData(TypedDict):
     """Header dictionary matching the TOML written by :func:`convert_csfs`."""
 
-    descriptor_sha256: str
-    header_info: CsfHeaderInfo
+    csf_sha256: str
+    csf_info: CsfHeaderInfo
     block_info: CsfBlockInfo
     conversion_stats: CsfDataStats
 
@@ -131,7 +132,7 @@ class ParquetInfo(TypedDict):
 
 
 class CsfRestoreStats(TypedDict):
-    """Statistics returned from restoring CSFs out of a V3 descriptor file."""
+    """Statistics from exporting CSF text from V3 Parquet."""
 
     success: bool
     output_file: str
@@ -148,7 +149,7 @@ class PartitionBlockStats(TypedDict):
 
 
 class PartitionStats(CsfDatasetStats):
-    """Reference-first descriptor dataset and its explicit per-block counts."""
+    """Reference-first CSF data and its explicit per-block counts."""
 
     zero_csf_count: int
     full_csf_count: int
@@ -212,7 +213,7 @@ class CsfGenerationPlanStats(TypedDict):
 #: rather than a public option; ``"none"`` is the default.
 type CsfSegmentCodec = Literal["none", "lz4", "zstd"]
 
-#: How the published descriptor was made unique. ``"verified_unique"`` is the
+#: How CSF rows were deduplicated. ``"verified_unique"`` is the
 #: default for the internal generation path, which is proven not to repeat a
 #: record: ``duplicate_count`` is then zero *by construction*. ``"exact"``
 #: compares every row against every other row of its symmetry block, so its

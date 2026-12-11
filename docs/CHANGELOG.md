@@ -4,7 +4,13 @@
 
 ---
 
-## [4.3.2] — 待发布
+## [4.3.3] — 待发布
+
+- CSF 数据的配套 TOML 使用 `[csf_info]`，其中 `inactive_core` 和 `peel_subshells`
+  存储有序轨道标签数组，`electron_count` 存储总电子数。首行摘要改为
+  `csf_sha256`。旧的 Parquet 和头文件需要从原始 CSF 或生成输入重新导出。
+
+## [4.3.2]
 
 - Python 导入从 `rcsfs` 改为 `relatom_csf`，PyO3 扩展为 `relatom_csf._relatom_csf`。
   命令行工具继续使用 `rcsfs`。
@@ -1128,4 +1134,4 @@ CODE_REVIEW.md 的建议基于旧版 PyO3，不适用于当前版本。
 
 - [历史代码审查报告（删除前版本）](https://github.com/YenochQin/relatom-csf/blob/463ffda77499ed957e54c062d482d6908200ada4/docs/CODE_REVIEW.md)
 - 历史性能优化日志见提交 `9376f93`。
-- [CSF 描述符指南](./CSF_DESCRIPTOR_GUIDE.md)
+- [CSF 格式指南](./CSF_DESCRIPTOR_GUIDE.md)

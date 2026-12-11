@@ -1,6 +1,6 @@
 # Preparing a relatom-csf release
 
-The prepared source version is **4.3.2**. Maturin reads it from `Cargo.toml`,
+The prepared source version is **4.3.3**. Maturin reads it from `Cargo.toml`,
 and the native CLI and Python extension use Cargo's package version.
 The local build commands do not upload files or create Git tags. The separate
 manual publishing workflow is described near the end of this guide.
@@ -75,7 +75,7 @@ files, type stubs/markers, source archive allowlists and wheel tags. It prints
 SHA-256 hashes and rejects mixed versions, plain Linux wheels, debug symbols
 and multiple/stale native extensions. The smoke test unpacks a compatible
 wheel into a temporary directory and uses a separate interpreter to check
-import origins, Python/native versions, CSF conversion, Int8 descriptors and
+import origins, Python/native versions, CSF text conversion, Int8 Parquet data and
 the console entry point. Locally it uses runtime dependencies in this repository's environment;
 CI separately verifies dependency installation on fresh runners.
 
@@ -111,7 +111,7 @@ Review newly introduced license terms and any additional bundled native librarie
 
 Before a separately authorized publication:
 
-1. Confirm ownership/availability of the `relatom-csf` PyPI name and that 4.3.2 is
+1. Confirm ownership/availability of the `relatom-csf` PyPI name and that 4.3.3 is
    unused. A missing project page does not establish name availability.
 2. Review the exact release commit and all changes since the prior release.
    `docs/CHANGELOG.md` retains the development history; finalize its release
@@ -135,7 +135,7 @@ completing a build does not start a publication. Its inputs are:
 
 | Input | Default | Purpose |
 | --- | --- | --- |
-| `version` | Required | Exact source version, currently `4.3.2`. |
+| `version` | Required | Exact source version, currently `4.3.3`. |
 | `publish_pypi` | Off | Upload the validated packages to PyPI. |
 | `github_release` | Off | Create a GitHub Release using the same packages. |
 | `draft` | On | Keep the GitHub Release as a draft; turn off only for formal publication. |
@@ -151,7 +151,7 @@ source version, and select the destinations you intend to use:
 | On | On | Build and validate once, then upload the same files to both destinations. |
 
 A prior dry run is optional. No separate workflow, run ID or tag input is
-needed. The GitHub tag is derived as `v{version}`, for example `v4.3.2`.
+needed. The GitHub tag is derived as `v{version}`, for example `v4.3.3`.
 The `draft` option has no effect when `github_release` is off.
 
 ### One build, two independent destinations

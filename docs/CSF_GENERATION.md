@@ -8,13 +8,10 @@ timings. Operating-system RSS is measured separately.
 
 `configuration_generation::generate_csfs` is the first serial implementation in phase C.
 It creates new CSFs for **one explicit relativistic occupation configuration**.
-The implementation runs entirely in Rust and returns `CompleteCsfFile` directly;
-it does not call GRASP or construct intermediate CSF text.
-
-This interface covers the subshell-state and coupling enumeration performed by
-`rcsfgenerate90/GEN`. The occupation stage above it — reference-configuration
-excitation rules, splitting an `nl` occupation between its two relativistic
-subshells, and multiple-reference merging — is `enumerate_occupations`.
+The Rust implementation enumerates subshell states and couplings and returns
+a `CompleteCsfFile` in memory. Use `enumerate_occupations` to apply excitation
+rules, split an `nl` occupation between its relativistic subshells, or merge
+multiple references before coupling.
 Expansion of an existing list remains to be implemented. This fixed-configuration
 Rust API remains separate from the transcript CLI's disk pipeline, which now
 provides parallel range generation, direct V3 row encoding, stage statistics,
@@ -24,7 +21,7 @@ and an optional managed-memory budget as described below.
 
 Run this from `relatom-csf/` with Rust and the uv environment installed.
 
-```bash
+```fish
 uv run cargo run --release --example generate_csfs -- \
   examples/fixed_configuration.toml /path/to/new-output.c
 ```
@@ -90,7 +87,7 @@ the returned codec representation retains the printed sparse couplings.
 
 - Orbitals must satisfy `1 <= n <= 30`, `0 <= l < n`, and `l <= 10`.
   Python callers can read the generator limit from `relatom_csf.MAX_PRINCIPAL_QUANTUM_NUMBER`.
-- At most 20 peel subshells may have nonzero occupations, matching `GEN`.
+- At most 20 peel subshells may have nonzero occupations.
 - Every occupation must be within the relativistic subshell capacity. Core
   duplicates, peel duplicates and core/peel overlaps are errors.
 - The populated Fortran state tables are supported: all electron/hole
@@ -108,7 +105,7 @@ the returned codec representation retains the printed sparse couplings.
 The maintained test suite is responsible only for this repository's own code:
 its Rust algorithms, Python APIs, CLI behavior, and file formats. Tests must be
 self-contained, using repository fixtures and normal project dependencies; they
-must not require an external GRASP source checkout, executable, or private
+must not require an external source checkout, executable, or private
 baseline dataset. Stored fixtures may encode expected compatibility behavior.
 
 Put temporary test code, exploratory probes, and one-off external comparisons
@@ -117,11 +114,8 @@ maintained suite and must not be added to Cargo or pytest test discovery. Keep
 local inputs and generated outputs there untracked. This rule concerns temporary
 test code; maintained tests may still use standard temporary directories for I/O.
 
-The three optional external comparison tests were removed on 2026-09-14.
-Earlier GRASP comparisons are historical development evidence, not checks run
-by the maintained suite. See the dated benchmark reports for those results.
-The repository retains self-contained generation, parsing, block-count,
-serialization, and serial/parallel consistency regressions.
+The suite includes generation, parsing, block counts, serialization, and
+serial/parallel consistency checks.
 
 The transcript parser accepts default orbital order (`*`) and one list terminated
 by `n`. Nondefault order, continuation (`y`), missing termination, and trailing
@@ -130,10 +124,9 @@ raw transcript continuation (`y`) and existing-list expansion remain unfinished.
 
 ## Multiple lists in one TOML file
 
-Use `[[csfsgenerate.lists]]` for each list that would follow a `y` answer in
-GRASP. The core and output settings belong to the run. Every list supplies its
-own references, active space, `2J` range, and excitation count, including values
-that happen to be the same across lists. No list inherits values from another.
+Use one `[[csfsgenerate.lists]]` table per independent generation list. Set the core
+and output for the run, then supply the references, active space, `2J` range,
+and excitation count for each list.
 
 ```toml
 [csfsgenerate]
@@ -156,7 +149,7 @@ excitations = -2
 ```
 
 Run `rcsfs csfsgenerate --config input.toml`. Multi-list runs write the
-descriptor/header pair through the disk pipeline. They generate lists in TOML
+Parquet and TOML files through the disk pipeline. They generate lists in TOML
 order, use one union Peel table, and remove duplicate complete CSF records by
 exact V3-row comparison. Publication starts only after every list succeeds.
 Lists must have the same closed core
@@ -166,9 +159,8 @@ For a multi-list run, `unique_occupations` in the workload report sums each
 list's internally unique occupations before cross-list CSF de-duplication;
 `record_count` and `duplicate_count` describe the final union.
 
-This is a complete-CSF union. GRASP's `y` merge instead discards all CSFs from
-a later list when an occupation configuration already appeared in an earlier
-list; the two behaviors can differ when lists request different `2J` ranges.
+Lists with different `2J` ranges can contribute distinct CSFs for the same
+occupation configuration.
 
 ## Transcript input normalization
 
@@ -181,8 +173,7 @@ must be full; changes in the closed set across references are unsupported.
 Reference and active orbital labels use the lowercase letters `spdfghiklmn`
 in increasing angular momentum order. Each label must satisfy `1 <= n <= 30`
 and `l < n`. An explicit `3f` therefore gives an input error for every core.
-Core 6 preserves the GRASP wrapper's closed-shell convention: active `7s`
-omits closed `4f`, reducing the core by 14 electrons, while `7s,6d` and
+With core 6, active `7s` omits closed `4f`, reducing the core by 14 electrons, while `7s,6d` and
 `7s,6g` retain it. When the orbital walk must extend beyond a final d limit
 to include closed `4f`, the actual closed shell supplies the f limit.
 
@@ -207,9 +198,7 @@ cap or process memory budget. The Python product entry is `uv run rcsfs csfsgene
 Both registered full outputs, including their headers, match byte for byte.
 The [2026-09-10 baseline report](benchmarks/rcsfgenerate_serial_20260910.md)
 contains reproducible commands, per-stage timings, RSS, logical record I/O,
-raw measurements and limitations. The measurement harness compares unmodified
-Fortran binaries separately from an instrumented copy built outside the GRASP
-checkout. No parallel implementation is included in these results.
+raw measurements and limitations. The baseline report covers serial generation.
 
 ## Deterministic parallel batch generation
 
@@ -225,12 +214,12 @@ byte-for-byte serial/parallel comparisons.
 ## Transcript CLI
 
 Run `rcsfs csfsgenerate [-o OUTPUT]` for interactive input, or use a
-`[csfsgenerate]` table for repeatable runs. The CLI writes a V3 descriptor
-Parquet and its bound header. The default filenames are
+`[csfsgenerate]` table for repeatable runs. The CLI writes a V3 Parquet file
+and its bound header. The default filenames are
 `rcsf_desc.parquet` and `rcsf_header.toml`. A top-level `conf` selects
 `{conf}_desc.parquet` by default. With `conf` and an active-space index
 `as`, the default is `{conf}_as{as}raw_desc.parquet`. Set `output` to
-choose a different descriptor path.
+choose a different Parquet path.
 
 ```toml
 [csfsgenerate]
@@ -244,10 +233,10 @@ rcsfs csfsgenerate --config input.toml
 rcsfs restore-csfs --descriptors basis_desc.parquet --header basis_header.toml --output basis.c
 ```
 
-Keep the descriptor and its header together. The CLI can replace an existing
+Keep the Parquet file and its header together. The CLI can replace an existing
 pair at its output paths. It stages both files before replacing either and
 attempts to restore the previous files if publication fails. Use a new output
-name to retain the previous result. See the [descriptor format guide](CSF_DESCRIPTOR_GUIDE.md)
+name to retain the previous result. See the [CSF format guide](CSF_DESCRIPTOR_GUIDE.md)
 for the Int8 channels, header binding, and explicit CSF text export.
 
 Disk generation is the default. Use `generation_storage = "memory"` for a
@@ -259,7 +248,7 @@ the writer. The JSON result reports stage timings and resource accounting.
 ### Final encoding
 
 The disk pipeline reads the surviving rows from its Arrow IPC segments in
-order and writes them directly to the descriptor Parquet. It writes the
+order and writes them directly to the Parquet file. It writes the
 explicit symmetry-block lengths in the header and records the hash of the
 header bytes in the Parquet metadata. The `final_descriptor_merge` stage
 reports the time and I/O for this pass.
@@ -273,10 +262,9 @@ pairs that reach a requested `2J`; it is computed by dynamic programming over
 the cumulative `2J` values rather than by walking the chains, and it is checked
 for overflow rather than truncated. Its input contract is exactly the
 generator's: the same occupation validation, the same state tables, and the same
-`2J` range parity rule. When a reachable intermediate coupling could exceed
-GRASP's output field, the configuration is counted by running the generator
-into a counting sink instead, so a configuration the generator would reject is
-rejected here too.
+`2J` range parity rule. If a reachable intermediate coupling could exceed the
+CSF text field width, the plan runs the generator into a counting sink and
+applies its usual validation.
 
 Two invariants hold for the result:
 
@@ -370,7 +358,7 @@ The preflight queries free space on Unix and Windows. If the query is
 unavailable, `allow_unchecked_space=True` (CLI `--allow-unchecked-space`)
 explicitly permits the run to proceed.
 
-The Int8 descriptor estimate uses the e1_cc1as1 and o1_cc1as1 generation
+The Int8 Parquet estimate uses the e1_cc1as1 and o1_cc1as1 generation
 fixtures and includes allowances for the column schema and each Parquet row
 group. Compression varies with the input. The report lists the assumptions for
 each artifact. Historical scratch measurements are in the
@@ -380,8 +368,8 @@ each artifact. Historical scratch measurements are in the
 scheduling without creating scratch or writing anything, charges the same
 `memory_budget_mib` to the occupation arena (so a low budget fails the estimate
 exactly as it fails the run), and reports the space checks for the paths it is
-given. The CLI exposes it as `csfsgenerate --estimate-only` (requires the disk
-descriptor path). The report's `failure_recovery` is `"restart"`: scratch is not
+given. The CLI exposes it as `csfsgenerate --estimate-only` (requires disk
+generation). The report's `failure_recovery` is `"restart"`: scratch is not
 bound to an input hash or a format version, so a failed run is restarted rather
 than resumed, and a pre-flight cannot promise otherwise. The CLI removes the
 scratch directory it created whether generation succeeds or fails, so a retry
@@ -401,6 +389,6 @@ measurements of wall time, managed memory, process RSS and peak scratch use on
 the target machine. Run the capacity estimate before starting a full B3 run.
 
 
-Both generation backends write ordered V3 descriptor rows and their bound TOML
-header. The [descriptor guide](CSF_DESCRIPTOR_GUIDE.md) defines the columns,
+Both generation backends write ordered V3 CSF rows and their bound TOML
+header. The [CSF format guide](CSF_DESCRIPTOR_GUIDE.md) defines the columns,
 angular codes and text conversion commands.

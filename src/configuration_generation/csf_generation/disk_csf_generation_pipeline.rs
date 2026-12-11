@@ -357,7 +357,7 @@ fn generate_disk_outputs_from_requests(
         )
     })?;
     stage_stats.push(setup_timer.finish("setup", 0, 0, 0, 0));
-    crate::reporting::detail!("Generating CSFs and V3 descriptors to disk segments...");
+    crate::reporting::detail!("Generating V3 CSF rows in disk segments...");
     // Refuse a run whose estimate does not fit the scratch or staging volumes,
     // while the scratch directory still holds nothing but the empty root.
     let preflight = |estimate: &CapacityEstimate| {
@@ -400,7 +400,7 @@ fn generate_disk_outputs_from_requests(
             verified_unique_deduplication(&generated, &scratch_dir.join("dedup"))?
         }
         DeduplicationStrategy::Exact => {
-            crate::reporting::detail!("Deduplicating descriptor segments...");
+            crate::reporting::detail!("Deduplicating CSF rows...");
             deduplicate_v3_descriptor_segments(
                 &generated,
                 &scratch_dir.join("dedup"),
@@ -434,10 +434,10 @@ fn generate_disk_outputs_from_requests(
 
     crate::reporting::detail!("Writing generation header...");
     let header_timer = StageTimer::start();
-    let header_lines = generated_header_lines(&generated.core_subshells, &generated.peel_subshells);
     write_generation_header(
         header_output,
-        header_lines,
+        &generated.core_subshells,
+        &generated.peel_subshells,
         generated.electron_count,
         &deduplicated,
     )?;
@@ -453,7 +453,7 @@ fn generate_disk_outputs_from_requests(
         ),
     );
 
-    crate::reporting::detail!("Writing final descriptor Parquet...");
+    crate::reporting::detail!("Writing final CSF Parquet...");
     let timer = StageTimer::start();
     let merged =
         merge_v3_deduplicated_segments(&deduplicated, descriptor_output, Some(header_output))?;
@@ -1982,39 +1982,17 @@ fn print_j_value_summary(segments: &[DescriptorSegment]) {
     }
 }
 
-fn generated_header_lines(core_subshells: &[Subshell], peel_subshells: &[String]) -> [String; 5] {
-    [
-        "Core subshells:".to_owned(),
-        format_header_labels(core_subshells.iter().map(ToString::to_string)),
-        "Peel subshells:".to_owned(),
-        format_header_labels(peel_subshells.iter().cloned()),
-        "CSF(s):".to_owned(),
-    ]
-}
-
-fn format_header_labels(labels: impl IntoIterator<Item = String>) -> String {
-    labels
-        .into_iter()
-        .map(|label| {
-            let display = if label.ends_with('-') {
-                label
-            } else {
-                format!("{label} ")
-            };
-            format!("{display:>5}")
-        })
-        .collect::<String>()
-        .trim_end()
-        .to_owned()
-}
-
 fn write_generation_header(
     path: &Path,
-    header_lines: [String; 5],
+    core_subshells: &[Subshell],
+    peel_subshells: &[String],
     electron_count: usize,
     deduplicated: &DeduplicatedSegments,
 ) -> Result<()> {
-    let mut header = crate::descriptor_dataset::DatasetHeader::from_lines(header_lines)?;
+    let mut header = crate::descriptor_dataset::DatasetHeader::from_orbitals(
+        core_subshells.iter().map(ToString::to_string).collect(),
+        peel_subshells.to_vec(),
+    )?;
     header.electron_count = Some(electron_count);
     let symmetries = deduplicated
         .survivor_bitsets

@@ -25,7 +25,7 @@ use crate::atomic_output::{
     TemporaryOutput, create_temporary_output, ensure_distinct_inputs,
     ensure_output_does_not_alias_input, publish_temporary_output,
 };
-use crate::complete_csf::CompleteCsfFile;
+use crate::complete_csf::{CompleteCsfFile, format_header_orbitals};
 use crate::configuration_generation::Subshell;
 use crate::csfs_descriptor::CSFDescriptorGenerator;
 use crate::descriptor_schema::{
@@ -49,11 +49,11 @@ pub(crate) fn descriptor_stem(stem: &str) -> &str {
         .unwrap_or(stem)
 }
 
-/// Derive the companion TOML path from a descriptor Parquet filename.
+/// Derive the companion TOML path from a CSF Parquet filename.
 pub fn header_path(descriptors: &Path) -> Result<PathBuf> {
     ensure!(
         descriptors.extension().is_some_and(|s| s == "parquet"),
-        "expected descriptor Parquet: {}",
+        "expected a CSF Parquet file: {}",
         descriptors.display()
     );
     let stem = descriptors
@@ -77,8 +77,6 @@ struct BlockRecord {
 pub struct DatasetHeader {
     /// Parsed sidecar, including metadata carried through descriptor transformations.
     pub document: toml::Value,
-    /// Five lines of the original GRASP text header, in file order.
-    pub lines: [String; 5],
     /// Peel orbital labels in descriptor column order.
     pub peel: Vec<String>,
     /// Closed-core subshells in text header order.
@@ -131,32 +129,6 @@ impl DatasetHeader {
     /// A dataset writer fills in the block index and electron count as it writes rows.
     /// Returns an error if the header labels or orbital lists are invalid.
     pub fn from_lines(lines: [String; 5]) -> Result<Self> {
-        let mut document = toml::Table::new();
-        let mut info = toml::Table::new();
-        info.insert(
-            "header_lines".into(),
-            toml::Value::Array(lines.iter().cloned().map(toml::Value::String).collect()),
-        );
-        document.insert("header_info".into(), info.into());
-        Self::parse(document.into(), false)
-    }
-
-    fn parse(document: toml::Value, require_blocks: bool) -> Result<Self> {
-        let raw = document
-            .get("header_info")
-            .and_then(|v| v.get("header_lines"))
-            .and_then(toml::Value::as_array)
-            .context("missing header_info.header_lines")?;
-        let lines: [String; 5] = raw
-            .iter()
-            .map(|v| {
-                v.as_str()
-                    .map(str::to_owned)
-                    .context("header line must be a string")
-            })
-            .collect::<Result<Vec<_>>>()?
-            .try_into()
-            .map_err(|_| anyhow::anyhow!("expected five header lines"))?;
         for (index, label) in [
             (0, "Core subshells:"),
             (2, "Peel subshells:"),
@@ -168,12 +140,47 @@ impl DatasetHeader {
             lines.iter().all(|s| !s.contains(['\r', '\n', '\0'])),
             "embedded newline or NUL in header"
         );
-        let core = lines[1]
-            .split_whitespace()
+        Self::from_orbitals(
+            lines[1].split_whitespace().map(str::to_owned).collect(),
+            lines[3].split_whitespace().map(str::to_owned).collect(),
+        )
+    }
+
+    pub(crate) fn from_orbitals(
+        inactive_core: Vec<String>,
+        peel_subshells: Vec<String>,
+    ) -> Result<Self> {
+        let info = toml::Table::from_iter([
+            ("inactive_core".into(), inactive_core.into()),
+            ("peel_subshells".into(), peel_subshells.into()),
+        ]);
+        let document = toml::Table::from_iter([("csf_info".into(), info.into())]);
+        Self::parse(document.into(), false)
+    }
+
+    fn parse(document: toml::Value, require_blocks: bool) -> Result<Self> {
+        let info = document
+            .get("csf_info")
+            .and_then(toml::Value::as_table)
+            .context("missing or invalid [csf_info] table; regenerate the descriptor pair")?;
+        let labels = |key: &str| -> Result<Vec<&str>> {
+            info.get(key)
+                .and_then(toml::Value::as_array)
+                .with_context(|| format!("csf_info.{key} must be an array"))?
+                .iter()
+                .map(|entry| {
+                    entry
+                        .as_str()
+                        .with_context(|| format!("csf_info.{key} entries must be orbital strings"))
+                })
+                .collect()
+        };
+        let core = labels("inactive_core")?
+            .into_iter()
             .map(str::parse)
             .collect::<Result<Vec<Subshell>>>()?;
-        let peel = lines[3]
-            .split_whitespace()
+        let peel = labels("peel_subshells")?
+            .into_iter()
             .map(str::to_owned)
             .collect::<Vec<_>>();
         let orbitals = core
@@ -249,9 +256,8 @@ impl DatasetHeader {
                 );
             }
         }
-        let electron_count = document
-            .get("header_info")
-            .and_then(|v| v.get("electron_count"))
+        let electron_count = info
+            .get("electron_count")
             .map(|v| {
                 v.as_integer()
                     .and_then(|n| usize::try_from(n).ok())
@@ -262,7 +268,6 @@ impl DatasetHeader {
         truncated_count(&document)?;
         let header = Self {
             document,
-            lines,
             peel,
             core,
             blocks,
@@ -371,20 +376,20 @@ impl DatasetHeader {
             .document
             .as_table_mut()
             .context("invalid header document")?;
-        root.remove("descriptor_sha256");
+        root.remove("csf_sha256");
         let info = root
-            .get_mut("header_info")
+            .get_mut("csf_info")
             .and_then(toml::Value::as_table_mut)
-            .context("invalid header_info")?;
+            .context("invalid csf_info")?;
         info.insert(
-            "header_lines".into(),
-            self.lines
+            "inactive_core".into(),
+            self.core
                 .iter()
-                .cloned()
-                .map(toml::Value::String)
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .into(),
         );
+        info.insert("peel_subshells".into(), self.peel.clone().into());
         info.insert(
             "electron_count".into(),
             i64::try_from(self.electron_count.context("missing electron count")?)?.into(),
@@ -523,7 +528,7 @@ impl DescriptorRows {
                     && column.max_def_level() == 0
                     && column.max_rep_level() == 0
             }),
-            "descriptor Parquet columns must have non-null signed Int8 logical types"
+            "CSF Parquet columns must have non-null signed Int8 logical types"
         );
         validate_output_schema(builder.schema(), layout)?;
         for (key, expected) in [
@@ -545,7 +550,7 @@ impl DescriptorRows {
         file.rewind()?;
         ensure!(
             crate::descriptor_transport::file_sha256(&mut file)? == expected_digest,
-            "descriptor_sha256 does not match the final Parquet file"
+            "csf_sha256 does not match the final Parquet file"
         );
         let reader = Self {
             validator: DescriptorRowValidator::new(&header.core, &header.peel)?,
@@ -656,7 +661,7 @@ impl DescriptorRows {
 pub struct DatasetStats {
     /// Publication status reported to callers. Successful operations return `true`.
     pub success: bool,
-    /// Path of the output descriptor Parquet file.
+    /// Path of the output CSF Parquet file.
     pub output_file: String,
     /// Path of the bound TOML sidecar.
     pub header_file: String,
@@ -750,7 +755,7 @@ impl DatasetWriter {
     ) -> Result<Self> {
         ensure!(
             output.extension().is_some_and(|e| e == "parquet"),
-            "output must be descriptor Parquet"
+            "output must be a CSF Parquet file"
         );
         ensure!(
             output_identity(output)? != output_identity(header_output)?,
@@ -1072,9 +1077,19 @@ pub fn restore_text_with_stats(
     }
     let (temporary, file) = create_temporary_output(output)?;
     let mut writer = BufWriter::new(file);
-    for line in &source.header.lines {
-        writeln!(writer, "{line}")?;
-    }
+    writeln!(writer, "Core subshells:")?;
+    writeln!(
+        writer,
+        "{}",
+        format_header_orbitals(source.header.core.iter().map(ToString::to_string))
+    )?;
+    writeln!(writer, "Peel subshells:")?;
+    writeln!(
+        writer,
+        "{}",
+        format_header_orbitals(source.header.peel.iter().cloned())
+    )?;
+    writeln!(writer, "CSF(s):")?;
     let mut selected = indices.map(|v| v.iter().copied().peekable());
     let mut prior_block = None;
     let mut count = 0;

@@ -1,4 +1,4 @@
-"""Descriptor-native CSF generation and processing.
+"""Generate and process configuration state function (CSF) data.
 
 The primary artifact is an Int8 V3 Parquet plus its byte-bound header TOML.
 Use convert_csfs for explicit text import and restore_csfs_from_descriptors
@@ -36,10 +36,10 @@ MAX_PRINCIPAL_QUANTUM_NUMBER = _native.MAX_PRINCIPAL_QUANTUM_NUMBER
 
 
 def descriptor_header_path(path: str | Path) -> Path:
-    """Return the standard companion path; only descriptor Parquet is accepted."""
+    """Return the standard companion TOML path for a CSF Parquet file."""
     value = Path(path)
     if value.suffix != ".parquet":
-        raise ValueError(f"expected descriptor Parquet: {value}")
+        raise ValueError(f"expected a CSF Parquet file: {value}")
     stem = value.stem
     if stem.endswith("_desc"):
         stem = stem.removesuffix("_desc")
@@ -54,7 +54,7 @@ def convert_csfs(
     *,
     header_path: str | Path | None = None,
 ) -> CsfDatasetStats:
-    """Import text CSFs directly to a descriptor/header pair without truncation."""
+    """Import text CSFs to Parquet and its companion TOML without truncation."""
     return _native.convert_csfs(
         str(input_path),
         str(output_path),
@@ -93,7 +93,7 @@ def select_csfs(
     header_path: str | Path | None = None,
     output_header: str | Path | None = None,
 ) -> CsfDatasetStats:
-    """Write a descriptor subset from unique increasing source row indices."""
+    """Write a CSF subset from unique increasing source row indices."""
     return _native.select_csfs(
         str(input_path),
         str(output_path),
@@ -166,7 +166,7 @@ def restore_csfs_from_descriptors(
     output: str | Path,
     indices: Sequence[int] | None = None,
 ) -> CsfRestoreStats:
-    """Export canonical GRASP text, including explicit closed-core records.
+    """Export canonical CSF text, including explicit closed-core records.
 
     Selection indices, when supplied, must be unique and increasing. Source
     block boundaries remain distinct even for adjacent equal J/parity blocks.
@@ -186,7 +186,7 @@ def get_parquet_info(input_path: str | Path) -> ParquetInfo:
 def read_zero_order_counts(
     input_path: str | Path, *, header_path: str | Path | None = None
 ) -> list[int] | None:
-    """Validate the descriptor schema and bound header without loading CSF rows.
+    """Validate the CSF Parquet schema and header without loading rows.
 
     Return one count per explicit block, or None when the header has no partition.
     """
@@ -215,7 +215,7 @@ def partition_csfs(
     full_header: str | Path,
     output_path: str | Path,
 ) -> PartitionStats:
-    """Write reference-first descriptor blocks using exact numeric matching."""
+    """Write reference-first CSF blocks using exact row matching."""
     return _native.partition_csfs(
         str(zero_parquet),
         str(zero_header),
@@ -230,7 +230,7 @@ def split_csfs_by_active_spaces(
     header_path: str | Path,
     targets: Mapping[str | Path, str],
 ) -> CsfDatasetSplitStats:
-    """Filter numerical occupations into descriptor datasets for active spaces."""
+    """Select CSFs by the orbital limits of each active space."""
     return _native.split_csfs_by_active_spaces(
         str(input_parquet),
         str(header_path),
@@ -263,7 +263,7 @@ def generate_csfs_from_transcript(
     memory_budget_mib: int | None = None,
     allow_unchecked_space: bool = False,
 ) -> CsfGenerationStats:
-    """Generate descriptor/header output; no text or string-Parquet intermediate.
+    """Generate CSF Parquet and its companion TOML.
 
     Multiple transcripts form a deduplicated common basis in disk mode.
     A managed disk memory budget is not a process RSS cap.
@@ -310,7 +310,7 @@ def select_interacting_csfs(
     num_workers: int | None = None,
     overwrite: bool = False,
 ) -> InteractionStats:
-    """Select a conservative interaction upper bound directly from descriptors."""
+    """Select CSFs using a conservative structural interaction bound."""
     return _native.select_interacting_csfs(
         str(reference_csf),
         str(candidate_csf),

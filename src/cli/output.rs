@@ -105,7 +105,7 @@ fn details(out: &mut String, stats: &Value) {
         ("output_csf_count", "Output CSFs"),
         ("output_count", "Output CSFs"),
         ("block_count", "Symmetry blocks"),
-        ("descriptor_count", "Descriptors"),
+        ("descriptor_count", "CSF rows"),
         ("duplicate_count", "Duplicates removed"),
         ("zero_csf_count", "Zero-order CSFs"),
         ("full_csf_count", "Complete-space CSFs"),
@@ -132,7 +132,7 @@ fn details(out: &mut String, stats: &Value) {
         for (key, label) in [
             ("required_scratch", "Required scratch"),
             ("required_output", "Required output"),
-            ("descriptor", "Descriptor estimate"),
+            ("descriptor", "Parquet estimate"),
         ] {
             if let Some(bytes) = stats["bytes"][key].as_u64() {
                 field(out, label, size(bytes));
@@ -176,8 +176,8 @@ fn details(out: &mut String, stats: &Value) {
         ("parquet_file", "CSF Parquet"),
         ("header_file", "Header"),
         ("prefix_manifest", "LBL prefix manifest"),
-        ("descriptor_parquet_file", "Descriptors"),
-        ("descriptor_metadata_file", "Descriptor metadata"),
+        ("descriptor_parquet_file", "CSF Parquet"),
+        ("descriptor_metadata_file", "CSF metadata"),
     ];
     if artifacts.iter().any(|(key, _)| stats[key].is_string()) {
         section(out, "Output files");

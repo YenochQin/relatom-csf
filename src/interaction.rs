@@ -240,10 +240,10 @@ pub fn select_interacting_csfs(
     let mut reference = DescriptorRows::open(reference_path, &reference_header)?;
     let mut candidates = DescriptorRows::open(candidates_path, &candidate_header)?;
     ensure!(
-        reference.header().lines[1] == candidates.header().lines[1],
+        reference.header().core == candidates.header().core,
         "core header mismatch: reference={:?}, candidates={:?}",
-        reference.header().lines[1],
-        candidates.header().lines[1]
+        reference.header().core,
+        candidates.header().core
     );
     ensure!(
         candidates

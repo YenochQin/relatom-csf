@@ -245,7 +245,7 @@ pub(crate) fn estimate_capacity(
              repartition; it was never triggered by the registered inputs"
         ),
         format!(
-            "Int8 descriptor estimate: {DESCRIPTOR_HUNDREDTHS_PER_CELL}/100 bytes per cell, \
+            "Int8 Parquet estimate: {DESCRIPTOR_HUNDREDTHS_PER_CELL}/100 bytes per cell, \
              {BYTES_PER_COLUMN_CHUNK} bytes per column per row group, \
              {SCHEMA_BYTES_PER_COLUMN} bytes per schema column and 4096 fixed bytes; \
              compressed sizes vary with the CSF data"

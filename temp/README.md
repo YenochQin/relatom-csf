@@ -3,7 +3,7 @@
 The maintained test suite is responsible only for this repository's own code:
 its Rust algorithms, Python APIs, CLI behavior, and file formats. Tests must be
 self-contained, using repository fixtures and normal project dependencies; they
-must not require an external GRASP source checkout, executable, or private
+must not require an external source checkout, executable, or private
 baseline dataset. Stored fixtures may encode expected compatibility behavior.
 
 Put temporary test code, exploratory probes, and one-off external comparisons

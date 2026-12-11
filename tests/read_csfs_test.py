@@ -130,7 +130,11 @@ def test_read_numeric_rows_preserves_schema_blocks_and_signatures(
         include_coupling_signature=signatures,
     )
     assert header == tomllib.loads(header_path.read_text())
-    assert header["header_info"]["electron_count"] == 4
+    assert header["csf_info"] == {
+        "inactive_core": ["1s"],
+        "peel_subshells": ["2s", "2p"],
+        "electron_count": 4,
+    }
     assert header["block_info"]["block_lengths"] == [1, 1]
     assert header["block_info"]["blocks"] == [
         {"two_j": 0, "parity": 1, "start_row": 0, "length": 1},
@@ -160,7 +164,7 @@ def test_read_numeric_rows_preserves_schema_blocks_and_signatures(
 
 
 def test_read_requires_descriptor_and_exact_companion_header(tmp_path: Path) -> None:
-    with pytest.raises(OSError, match="descriptor Parquet"):
+    with pytest.raises(OSError, match="CSF Parquet file"):
         read_csfs(FIXTURE)
     output = tmp_path / "basis_descriptors.parquet"
     header = tmp_path / "basis_header.toml"
@@ -179,10 +183,13 @@ def test_rejects_reencoded_parquet_and_missing_digest(tmp_path: Path) -> None:
     metadata = dict(pq.read_metadata(path).metadata or {})
     metadata.pop(b"ARROW:schema", None)
     pq.write_table(table.replace_schema_metadata(metadata), path, compression="NONE")
-    with pytest.raises(OSError, match="descriptor_sha256"):
+    with pytest.raises(OSError, match="csf_sha256"):
+        read_csfs(path)
+    header.write_bytes(original.replace(b"csf_sha256", b"descriptor_sha256", 1))
+    with pytest.raises(OSError, match="csf_sha256"):
         read_csfs(path)
     header.write_bytes(original.split(b"\n", 1)[1])
-    with pytest.raises(OSError, match="descriptor_sha256"):
+    with pytest.raises(OSError, match="csf_sha256"):
         read_csfs(path)
 
 

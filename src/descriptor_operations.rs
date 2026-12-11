@@ -40,7 +40,7 @@ pub struct ActiveSpaceTarget {
 
 /// Merge orbital sequences without changing any input's relative coupling order.
 pub(crate) fn common_header<'header>(
-    mut headers: impl Iterator<Item = &'header DatasetHeader> + Clone,
+    headers: impl Iterator<Item = &'header DatasetHeader> + Clone,
 ) -> Result<DatasetHeader> {
     let mut sources = headers.clone();
     let first = sources.next().context("no input datasets")?;
@@ -54,13 +54,7 @@ pub(crate) fn common_header<'header>(
             "closed-core orbital tables differ"
         );
     }
-    let ordered = ordered_peel(headers.clone())?;
-    if let Some(source) = headers.find(|source| source.peel == ordered) {
-        header.lines[3].clone_from(&source.lines[3]);
-    } else {
-        header.lines[3] = ordered.join("  ");
-    }
-    header.peel = ordered;
+    header.peel = ordered_peel(headers)?;
     Ok(header)
 }
 
@@ -402,7 +396,6 @@ impl SpaceOutput {
             .zip(&retained)
             .filter_map(|(s, keep)| keep.then_some(s))
             .collect();
-        header.lines[3] = header.peel.join("  ");
         let writer = DatasetWriter::try_new(header, output, output_header, inputs)?
             .with_batch_rows(8192 / target_count);
         Ok(Self {

@@ -34,7 +34,7 @@ macro_rules! field {
 pub(super) const COMMANDS: &[(&str, &str)] = &[
     (
         "convert",
-        "Import CSF text to V3 descriptor Parquet and a bound header TOML.",
+        "Import CSF text to V3 Parquet and a companion TOML header.",
     ),
     ("info", "Inspect Parquet metadata."),
     (
@@ -63,7 +63,7 @@ pub(super) const COMMANDS: &[(&str, &str)] = &[
     ),
     (
         "restore-csfs",
-        "Restore CSFs from V3 descriptors, verifying the source header.",
+        "Export CSF text from V3 Parquet and verify the source header.",
     ),
 ];
 pub(super) fn fields(command: &str) -> Vec<Field> {
@@ -74,7 +74,7 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
                 "output_parquet",
                 None,
                 Text,
-                "Output descriptor Parquet; a matching header is also written."
+                "Output CSF Parquet; a matching header is also written."
             ),
         ],
         "info" => vec![field!("input_parquet", None, Text, "Parquet input.")],
@@ -83,7 +83,7 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
                 "output",
                 Some("output"),
                 Text,
-                "Output descriptor Parquet (default: rcsf_desc.parquet)."
+                "Output CSF Parquet (default: rcsf_desc.parquet)."
             ),
             field!(
                 "transcript",
@@ -119,7 +119,7 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
                 "descriptor_version",
                 Some("descriptor-version"),
                 Number,
-                "Require descriptor format version 3."
+                "Require CSF format version 3."
             ),
             field!(
                 "generation_storage",
@@ -133,14 +133,14 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
                 "zero_csf",
                 None,
                 Text,
-                "Zero-order reference descriptor Parquet."
+                "Zero-order reference CSF Parquet."
             ),
-            field!("full_csf", None, Text, "Full-basis descriptor Parquet."),
+            field!("full_csf", None, Text, "Full-basis CSF Parquet."),
             field!(
                 "output_csf",
                 None,
                 Text,
-                "Output descriptor Parquet (default: zero_first_desc.parquet)."
+                "Output CSF Parquet (default: zero_first_desc.parquet)."
             ),
         ],
         "csfs-split" => vec![
@@ -148,7 +148,7 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
                 "split_csfs_parquet",
                 None,
                 Text,
-                "Input descriptor Parquet."
+                "Input CSF Parquet."
             ),
             field!(
                 "csfs_header",
@@ -165,8 +165,8 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
             field!("prefix", Some("prefix"), Text, "Output filename prefix."),
         ],
         "match-csfs" => vec![
-            field!("source", None, Text, "Source descriptor Parquet."),
-            field!("target", None, Text, "Target descriptor Parquet."),
+            field!("source", None, Text, "Source CSF Parquet."),
+            field!("target", None, Text, "Target CSF Parquet."),
             field!(
                 "source_header",
                 Some("source-header"),
@@ -193,7 +193,7 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
             ),
         ],
         "jsplit" => vec![
-            field!("input_csf", None, Text, "Input descriptor Parquet."),
+            field!("input_csf", None, Text, "Input CSF Parquet."),
             field!("prefix", Some("prefix"), Text, "Output filename prefix."),
             field!(
                 "copy_w",
@@ -209,13 +209,13 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
             ),
         ],
         "interacting" => vec![
-            field!("reference", None, Text, "Reference descriptor Parquet."),
-            field!("candidates", None, Text, "Candidate descriptor Parquet."),
+            field!("reference", None, Text, "Reference CSF Parquet."),
+            field!("candidates", None, Text, "Candidate CSF Parquet."),
             field!(
                 "output",
                 Some("output"),
                 Text,
-                "Output descriptor Parquet (default: interacting_desc.parquet)."
+                "Output CSF Parquet (default: interacting_desc.parquet)."
             ),
             field!(
                 "hamiltonian",
@@ -247,7 +247,7 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
                 "descriptors",
                 Some("descriptors"),
                 Text,
-                "V3 descriptor Parquet."
+                "V3 CSF Parquet."
             ),
             field!(
                 "header",
@@ -484,7 +484,7 @@ impl Settings {
         if let Some(version) = self.number("descriptor_version")? {
             ensure!(
                 version == usize::from(crate::descriptor_transport::DescriptorVersion::V3.tag()),
-                "only descriptor version 3 is supported"
+                "only CSF format version 3 is supported"
             );
         }
         if let Some(storage) = self.string("generation_storage")? {

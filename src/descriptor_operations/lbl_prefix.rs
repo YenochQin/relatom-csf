@@ -57,9 +57,9 @@ pub(super) fn open_bound(path: &Path, header: &Path) -> Result<(DescriptorRows, 
             )
         })?;
     let binding = DatasetBinding {
-        descriptor_sha256: reader.header().document["descriptor_sha256"]
+        descriptor_sha256: reader.header().document["csf_sha256"]
             .as_str()
-            .context("missing descriptor_sha256")?
+            .context("missing csf_sha256")?
             .to_owned(),
         header_sha256: format!("{:x}", Sha256::digest(bytes)),
     };

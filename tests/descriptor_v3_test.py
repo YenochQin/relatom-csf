@@ -85,7 +85,7 @@ def test_spec_rows_and_canonical_round_trip(tmp_path: Path) -> None:
         descriptor, include_block_id=True, include_coupling_signature=True
     )
     assert DESCRIPTOR_VERSION == 3
-    assert header["header_info"]["electron_count"] == 5
+    assert header["csf_info"]["electron_count"] == 5
     assert header["block_info"]["block_lengths"] == [2, 1]
     assert frame["block_id"].to_list() == [0, 0, 1]
     assert frame["coupling_signature"].dtype == pl.List(pl.Int32)
@@ -201,7 +201,7 @@ def test_pure_closed_core_generation(
     header, rows = read_csfs(
         tmp_path / "core_desc.parquet", include_coupling_signature=True
     )
-    assert header["header_info"]["electron_count"] == 2
+    assert header["csf_info"]["electron_count"] == 2
     assert rows.drop("idx", "coupling_signature").rows() == [(1, 1)]
     assert rows["coupling_signature"].to_list() == [[0]]
 
@@ -281,11 +281,11 @@ def test_backends_keep_orbitals_without_target_records(
     for backend, header in [("memory", memory_header), ("disk", disk_header)]:
         descriptor = tmp_path / f"{backend}_desc.parquet"
         assert (
-            header["descriptor_sha256"]
+            header["csf_sha256"]
             == hashlib.sha256(descriptor.read_bytes()).hexdigest()
         )
     assert memory_header["block_info"] == disk_header["block_info"]
-    assert memory_header["header_info"] == disk_header["header_info"]
+    assert memory_header["csf_info"] == disk_header["csf_info"]
     assert memory_header["conversion_stats"] == disk_header["conversion_stats"]
     assert memory.equals(disk)
     assert memory["sub0_occupation"].to_list() == [0]

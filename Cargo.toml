@@ -1,13 +1,13 @@
 [package]
 name = "rCSFs"
 
-version = "4.3.2"
+version = "4.3.3"
 
 edition = "2024"
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/YenochQin/relatom-csf"
-description = "Rust-powered Python library for converting atomic-physics CSF data to Parquet and generating ML-ready descriptors"
+description = "Rust-powered toolkit for generating, converting, and processing configuration state function (CSF) data"
 # Keep local reports, datasets, old wheels and agent files out of source releases.
 include = [
     "/Cargo.toml",

@@ -5,12 +5,12 @@ backend-path = ["."]
 
 [project]
 name = "relatom-csf"
-description = "Rust-powered Python library for converting atomic-physics CSF data to Parquet and generating ML-ready descriptors"
+description = "Rust-powered toolkit for generating, converting, and processing configuration state function (CSF) data"
 requires-python = ">=3.15"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "licenses/*.txt"]
-keywords = ["GRASP", "atomic physics", "CSF", "Parquet", "Rust"]
+keywords = ["atomic physics", "CSF", "Parquet", "Rust"]
 authors = [
     {name = "Yi (Yenoch) Qin", email = "yenochqin@hotmail.com"},
 ]

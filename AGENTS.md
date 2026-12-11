@@ -11,7 +11,7 @@ All shell commands shown to the user, including replies, documentation, and copy
 - Keep PyO3 bindings in `src/lib.rs` thin and put algorithms in Rust modules.
 - Public Python functions and types are defined by `relatom_csf/__init__.py` and `relatom_csf/_relatom_csf.pyi`; update them together. Internal Rust types are not automatically Python exports.
 - Preserve `pathlib.Path` support and validate external inputs at the Python boundary.
-- Use `src/descriptor_schema.rs` for the V3 contract and `src/descriptor_v3.rs` for encoding, decoding, and restoration. Consult these files when changing formats rather than reproducing their schema elsewhere.
+- Use `src/descriptor_schema.rs` for the V3 file contract and `src/descriptor_v3.rs` for encoding, decoding, and restoration. Consult these files when changing formats rather than reproducing their schema elsewhere.
 
 ## Environment and build routing
 
@@ -34,13 +34,13 @@ For in-tree tests and distributable wheels, read [development.md](docs/developme
 
 ## Format invariants
 
-V3 descriptors store complete Int8 occupation, physical seniority, 2J+1, cumulative 2K+1 and parity. Read [the descriptor guide](docs/CSF_DESCRIPTOR_GUIDE.md) when changing a descriptor producer, reader or transformation. Preserve row order, ordered peel coupling, explicit block identity and the bound header. Use the shared `src/seniority.rs` state table for text import and restoration.
+V3 CSF rows store complete Int8 occupation, physical seniority, 2J+1, cumulative 2K+1 and parity. Read [the CSF format guide](docs/CSF_DESCRIPTOR_GUIDE.md) when changing V3 input, output or transformations. Preserve row order, ordered peel coupling, explicit block identity and the bound header. Use the shared `src/seniority.rs` state table for text import and restoration.
 
 Text and generation limits use physical **2J**. The V3 row stores **2J+1** with separate parity. CSF records have three lines after the five-line header. Test changes to parsing, conversion, restoration, or splitting against realistic fixtures.
 
 ## Validation and temporary work
 
-The maintained suite covers this repository's algorithms, APIs, CLI, and formats. It must be self-contained and must not require an external GRASP checkout/executable or private baseline dataset. Stored fixtures may encode expected compatibility behavior.
+The maintained suite covers this repository's algorithms, APIs, CLI, and formats. Use repository fixtures and declared dependencies for the maintained suite. Stored fixtures may encode expected compatibility behavior.
 
 Put exploratory probes and one-off external comparisons under ignored `temp/`, outside Cargo/pytest discovery. Maintained tests can use ordinary temporary directories for I/O. Keep stable small fixtures in `tests/fixtures/` and add regression coverage for changed public behavior.
 

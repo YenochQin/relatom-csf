@@ -766,6 +766,22 @@ fn parse_record(
     Ok(record)
 }
 
+pub(crate) fn format_header_orbitals(labels: impl IntoIterator<Item = String>) -> String {
+    labels
+        .into_iter()
+        .map(|label| {
+            let display = if label.ends_with('-') {
+                label
+            } else {
+                format!("{label} ")
+            };
+            format!("{display:>5}")
+        })
+        .collect::<String>()
+        .trim_end()
+        .to_owned()
+}
+
 pub(crate) fn validate_header_labels(header_lines: &[String; HEADER_LINE_COUNT]) -> Result<()> {
     for (index, label) in HEADER_LABELS {
         ensure!(
@@ -827,7 +843,7 @@ fn parse_state_field(field: &str) -> Result<Option<SubshellState>> {
             let seniority = u8::try_from(seniority)
                 .ok()
                 .filter(|value| *value <= 9)
-                .context("seniority exceeds one GRASP output digit")?;
+                .context("seniority exceeds the one-digit CSF text field")?;
             (Some(seniority), j_value)
         }
         None => (None, trimmed),
@@ -895,12 +911,12 @@ fn write_state_field(field: &mut [u8], state: SubshellState) -> Result<()> {
     let value = format_two_j(state.two_j);
     ensure!(
         value.len() <= 4,
-        "J value {value:?} exceeds GRASP field width"
+        "J value {value:?} exceeds CSF text field width"
     );
     let value_start = FIELD_WIDTH - value.len();
     field[value_start..].copy_from_slice(value.as_bytes());
     if let Some(seniority) = state.seniority {
-        ensure!(seniority <= 9, "seniority exceeds one GRASP output digit");
+        ensure!(seniority <= 9, "seniority exceeds the one-digit CSF text field");
         ensure!(value_start > 4, "seniority overlaps J value {value:?}");
         field[3] = b'0' + seniority;
         field[4] = b';';
@@ -912,7 +928,7 @@ fn write_two_j_ending_at(line: &mut [u8], end: usize, two_j: u16) -> Result<()> 
     let value = format_two_j(two_j);
     ensure!(
         value.len() <= 5,
-        "J value {value:?} exceeds GRASP field width"
+        "J value {value:?} exceeds CSF text field width"
     );
     let start = end + 1 - value.len();
     line[start..=end].copy_from_slice(value.as_bytes());
@@ -958,7 +974,7 @@ fn checked_slice<'a, T>(values: &'a [T], start: u64, len: u16, kind: &str) -> Re
 fn ensure_ascii(line: &str, line_number: usize) -> Result<()> {
     ensure!(
         line.is_ascii(),
-        "line {line_number} contains non-ASCII text; GRASP CSF is fixed-width ASCII"
+        "line {line_number} contains non-ASCII text; CSF text uses fixed-width ASCII"
     );
     Ok(())
 }

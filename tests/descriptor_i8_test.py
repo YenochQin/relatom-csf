@@ -39,7 +39,8 @@ def test_int8_parquet_and_one_byte_buffers_round_trip(tmp_path: Path) -> None:
     assert metadata[b"max_two_j"] == b"126"
     restored = tmp_path / "restored.c"
     restore_csfs_from_descriptors(descriptors, header, restored)
-    assert restored.read_bytes() == source.read_bytes()
+    expected = source.read_bytes().replace(b"  2s  2p-  2p\n", b"  2s   2p-  2p\n", 1)
+    assert restored.read_bytes() == expected
 
 
 @pytest.mark.parametrize("indices", [None, [0]])

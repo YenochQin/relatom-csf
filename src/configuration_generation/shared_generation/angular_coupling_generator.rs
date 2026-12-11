@@ -18,6 +18,7 @@ use super::count_configuration_records;
 use super::subshell_state_catalog::subshell_states;
 use crate::complete_csf::{
     CompleteCsfFile, IntermediateCoupling, OccupiedSubshell, Parity, SubshellState,
+    format_header_orbitals,
 };
 
 const MAX_OCCUPIED_SUBSHELLS: usize = 20;
@@ -389,7 +390,7 @@ pub(crate) fn prepare_configuration(
         }
         ensure!(
             occupied.len() < MAX_OCCUPIED_SUBSHELLS,
-            "GRASP supports at most 20 occupied peel subshells"
+            "CSF generation supports at most 20 occupied peel subshells"
         );
         let states = subshell_states(u16::from(entry.subshell.capacity() - 1), entry.electrons)
             .with_context(|| {
@@ -424,9 +425,9 @@ pub(crate) fn prepare_configuration(
     Ok(PreparedGeneration {
         header_lines: [
             "Core subshells:".into(),
-            header_orbitals(&core_labels),
+            format_header_orbitals(core_labels.into_iter()),
             "Peel subshells:".into(),
-            header_orbitals(&subshells),
+            format_header_orbitals(subshells.iter().cloned()),
             "CSF(s):".into(),
         ],
         subshells,
@@ -608,22 +609,6 @@ pub fn generate_csfs_parallel(
             .context("record count overflow")
     })?;
     Ok(results)
-}
-
-fn header_orbitals(labels: &[String]) -> String {
-    labels
-        .iter()
-        .map(|label| {
-            let display = if label.ends_with('-') {
-                label.clone()
-            } else {
-                format!("{label} ")
-            };
-            format!("{display:>5}")
-        })
-        .collect::<String>()
-        .trim_end()
-        .to_owned()
 }
 
 struct Generator<'a, S: GeneratedRecordSink> {

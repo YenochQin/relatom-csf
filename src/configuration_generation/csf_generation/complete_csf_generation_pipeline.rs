@@ -20,22 +20,6 @@ use crate::descriptor_schema::DescriptorLayout;
 use crate::descriptor_schema::DescriptorVersion;
 use crate::descriptor_v3::{encode_v3, write_generated_row};
 
-fn header(labels: impl IntoIterator<Item = String>) -> String {
-    labels
-        .into_iter()
-        .map(|label| {
-            let display = if label.ends_with('-') {
-                label
-            } else {
-                format!("{label} ")
-            };
-            format!("{display:>5}")
-        })
-        .collect::<String>()
-        .trim_end()
-        .to_owned()
-}
-
 /// Choose the same ordered orbital table for memory and disk generation and
 /// check the common electron count before either path emits descriptor rows.
 pub(super) fn enumerated_descriptor_basis(
@@ -164,14 +148,14 @@ fn write_generated_csfs_with_peel(
         used.sort_by_key(|shell| (shell.n(), shell.l(), shell.kappa() < 0));
         used
     });
-    let headers = [
-        "Core subshells:".to_owned(),
-        header(core_subshells.iter().map(ToString::to_string)),
-        "Peel subshells:".to_owned(),
-        header(peel.iter().map(ToString::to_string)),
-        "CSF(s):".to_owned(),
-    ];
-    let mut destination = DatasetHeader::from_lines(headers)?;
+    let inactive_core = core_subshells
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>();
+    let mut destination = DatasetHeader::from_orbitals(
+        inactive_core.clone(),
+        peel.iter().map(ToString::to_string).collect(),
+    )?;
     let sorted_indices = destination
         .peel
         .iter()
@@ -187,9 +171,7 @@ fn write_generated_csfs_with_peel(
     }) {
         let tables = populated
             .map(|chunk| {
-                let mut lines = destination.lines.clone();
-                lines[3] = header(chunk.subshells.iter().cloned());
-                DatasetHeader::from_lines(lines)
+                DatasetHeader::from_orbitals(inactive_core.clone(), chunk.subshells.clone())
             })
             .collect::<Result<Vec<_>>>()?;
         destination = common_header(tables.iter())?;

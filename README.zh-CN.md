@@ -2,13 +2,12 @@
 
 [English README](README.md)
 
-RelAtom CSF 是用于生成、转换、拆分和恢复配置态函数（CSF）数据集的 Rust 工具。
-它可将 GRASP 文本文件转换为 V3 Parquet 描述符，并提供 Python API 和原生命令行工具，
-供原子结构计算和机器学习流程使用。
+RelAtom CSF 用于生成、导入、选择、拆分和导出原子结构计算所需的配置态函数（CSF）数据。
+它提供 Python API 和原生命令行工具。
 
-## 描述符 CSF 数据集
+## CSF 文件格式
 
-此版本生成和处理 V3 描述符 Parquet 及配套 TOML header。Int8 列保存占据数、
+V3 格式使用 Parquet 和配套的 TOML header。Int8 列保存占据数、
 物理 seniority、子壳层 2J+1、累计 2K+1、总 2J+1 和宇称。header 保存轨道表、电子数、最终 Parquet 的 SHA-256，以及每个显式块的物理 2J、宇称、零基起始行和长度。
 Parquet 元数据绑定包含块目录的 header 正文。详见[磁盘格式](docs/CSF_DESCRIPTOR_GUIDE.md#disk-layout)。
 
@@ -52,10 +51,10 @@ rcsfs csfs-split pool_desc.parquet --header pool_header.toml --prefix lbl \
     --space AS1=2s,2p --space AS2=3s,3p,3d --space AS3=4s,4p,4d
 ```
 
-每层各有一份描述符和配套 header。最大层也需要此前缀时，将它列为独立输出。
+每层各有一份 Parquet 文件和配套 header。最大层也需要此前缀时，将它列为独立输出。
 此例另生成 `lblAS3_desc.lbl-prefix.json`，记录文件摘要、显式块对应和各块父层行数。[前缀清单格式](docs/CSF_DESCRIPTOR_GUIDE.md#layer-by-layer-split-order)
 
-`zero-first` 和 `interacting` 直接读写 V3 描述符及配套 header。
+`zero-first` 和 `interacting` 直接读写 V3 Parquet 文件及配套 header。
 `zero-first` 在每个显式对称性块中先写零阶参考，再按原顺序写参考中没有的全空间 CSF。
 输出 header 的 `[block_info].zero_order_counts` 按文件分块顺序记录各块开头的零阶 CSF 数。
 `interacting` 先写参考，再写参考中没有且通过占据数结构上界筛选的候选 CSF。
