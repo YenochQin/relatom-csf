@@ -1,126 +1,36 @@
 # RelAtom CSF
 
-[中文说明](README.zh-CN.md)
+[中文](README.zh-CN.md) | English
 
-RelAtom CSF generates, imports, selects, splits, and exports configuration state
-function (CSF) data for atomic structure calculations. It provides a Python API
-and a native command-line tool.
-
-## CSF file format
-
-V3 stores CSFs in Parquet with a companion TOML header. The Int8 columns
-store occupations, physical seniority, subshell `2J+1`, cumulative `2K+1`,
-total `2J+1`, and parity. The header records the orbital tables, electron count,
-Parquet SHA-256, and row range for each explicit `(2J, parity)` block.
-Parquet metadata binds the header body, including the ordered block index. See the [on-disk format](docs/CSF_DESCRIPTOR_GUIDE.md#disk-layout).
+RelAtom CSF is a Rust library and command-line tool for configuration state
+function (CSF) data used in atomic structure calculations. It generates CSFs
+from reference configurations and active spaces, imports and exports text
+files, and supports selection, symmetry-block splitting, and basis matching.
 
 The `relatom-csf` distribution includes the `relatom_csf` Python package and the
-native `rcsfs` command. See
-[development](docs/development.md) for building from this checkout and
-[release preparation](docs/releasing.md) for version and packaging details.
+native `rcsfs` command. V3 stores the CSF rows in Parquet with a companion TOML
+header that records the orbital tables, electron count, and symmetry blocks.
 
-## Generate a dataset
+## Download and build
 
-Create an editable TOML template from the calculation directory.
-
-```fish
-rcsfs csfsgenerate init-config
-```
-
-For example, save this model in `rcsfs.toml`.
-
-```toml
-conf = "helium"
-
-[csfsgenerate]
-inactive_core = 0
-reference_configuration = ["1s(2,*)"]
-active_space = "2s"
-j_min = 0
-j_max = 0
-excitations = 2
-```
+Get release assets from [GitHub Releases](https://github.com/YenochQin/relatom-csf/releases).
+To build from the current source, clone the `main` branch.
 
 ```fish
-rcsfs -c rcsfs.toml
-rcsfs info helium_desc.parquet --json
+git clone --depth 1 --branch main https://github.com/YenochQin/relatom-csf.git
+and cd relatom-csf
 ```
 
-This writes `helium_desc.parquet` and `helium_header.toml`. Use
-`output` in TOML or `--output` on the CLI to choose the Parquet filename.
-An `as` level with `conf` names the pair `{conf}_as{level}raw_desc.parquet`
-and `{conf}_as{level}raw_header.toml`. Use `--transcript` to read a generation
-transcript. Disk generation is the default. Use `--estimate-only` to see the
-planned record count and space requirement.
+Follow the [development guide](docs/development.md) to build from source. The
+[usage guide](docs/relatom-csf-usage.md) is in Chinese and covers installation,
+common `rcsfs` commands, and Python examples.
 
-## Import, transform and restore
+| Location | Contents |
+| --- | --- |
+| [Usage guide](docs/relatom-csf-usage.md) | Generate, import, select, split, and export CSF data. |
+| [V3 CSF file format](docs/CSF_DESCRIPTOR_GUIDE.md) | Parquet columns, TOML fields, file binding, and row order. |
+| [Development guide](docs/development.md) and [release guide](docs/releasing.md) | Source builds, tests, and package preparation. |
+| [`src/`](src/) and [`relatom_csf/`](relatom_csf/) | Rust implementation and Python API. |
+| [`examples/`](examples/) and [`tests/`](tests/) | Examples, fixtures, and tests. |
 
-```fish
-rcsfs convert reference.c reference_desc.parquet
-rcsfs zero-first reference_desc.parquet helium_desc.parquet ordered_desc.parquet --json
-rcsfs interacting reference_desc.parquet helium_desc.parquet -o filtered_desc.parquet --json
-rcsfs jsplit ordered_desc.parquet --prefix block
-rcsfs restore-csfs --descriptors ordered_desc.parquet --header ordered_header.toml --output ordered.c
-```
-
-`convert` imports CSF text and `restore-csfs` exports it. Both
-`name_desc.parquet` and `name_descriptors.parquet` use `name_header.toml`.
-For layer-by-layer calculations, run `csfs-split` once with the desired
-active spaces in increasing order. Within each explicit symmetry block, every
-layer starts with all rows of the previous layer in the same order. New rows
-follow in source order.
-
-```fish
-rcsfs csfs-split pool_desc.parquet --header pool_header.toml --prefix lbl \
-    --space AS1=2s,2p --space AS2=3s,3p,3d --space AS3=4s,4p,4d
-```
-
-Each target gets its own Parquet file and header. Include the largest space as a
-separate target to give it the same ordering. This example also writes
-`lblAS3_desc.lbl-prefix.json` with the file bindings and per-block prefix counts.
-See the [manifest format](docs/CSF_DESCRIPTOR_GUIDE.md#layer-by-layer-split-order).
-
-`zero-first` and `interacting` read and write V3 Parquet files with their headers.
-`zero-first` writes the reference rows first in each explicit symmetry block,
-followed by the full-basis rows absent from that reference block.
-The output header records the number of leading reference rows in
-`[block_info].zero_order_counts`, one integer per block in file order.
-`interacting` writes the reference rows followed by the non-reference
-candidates that pass the occupation-based structural upper bound. This bound
-may retain candidates that full angular selection would discard.
-
-## Python
-
-```python
-from pathlib import Path
-
-from relatom_csf import (
-    convert_csfs,
-    descriptor_header_path,
-    read_csfs,
-    restore_csfs_from_descriptors,
-    select_csfs,
-)
-
-basis = Path("basis_desc.parquet")
-convert_csfs(Path("basis.c"), basis)
-header, rows = read_csfs(basis, include_block_id=True)
-selected = Path("selected_desc.parquet")
-select_csfs(basis, selected, [0])
-restore_csfs_from_descriptors(selected, descriptor_header_path(selected), Path("selected.c"))
-```
-
-`read_csfs` returns header data and numerical rows with zero-based indices.
-Selection and partial restoration accept unique increasing source indices.
-Other operations include `merge_csfs`, `match_csfs`, `partition_csfs`,
-`split_csfs_by_active_spaces`, `split_csfs_by_j`, and
-`select_interacting_csfs`. For native generation, call
-`generate_csfs_from_transcript(transcript, output_path)`.
-
-## Development
-
-See [the V3 CSF format guide](docs/CSF_DESCRIPTOR_GUIDE.md)
-for the physical channels and [the changelog](docs/CHANGELOG.md) for changes
-since 3.0.1. RelAtom CSF is distributed under the [MIT license](LICENSE).
-
-[CSF generation source layout](docs/GENERATION_SOURCE_LAYOUT.md)
+Distributed under the [MIT License](LICENSE).

@@ -1,68 +1,32 @@
 # RelAtom CSF
 
-[English README](README.md)
+中文 | [English](README.md)
 
-RelAtom CSF 用于生成、导入、选择、拆分和导出原子结构计算所需的配置态函数（CSF）数据。
-它提供 Python API 和原生命令行工具。
+RelAtom CSF 是用于处理原子结构计算中配置态函数（CSF）数据的 Rust 库和命令行工具。
+它可以从参考组态和活性空间生成 CSF，导入和导出文本文件，并支持筛选、按对称性分块和基组匹配。
 
-## CSF 文件格式
+`relatom-csf` 发行包包含 `relatom_csf` Python 包和原生命令 `rcsfs`。
+V3 格式以 Parquet 保存 CSF 行，配套 TOML 头文件记录轨道表、电子数和对称性块。
 
-V3 格式使用 Parquet 和配套的 TOML header。Int8 列保存占据数、
-物理 seniority、子壳层 2J+1、累计 2K+1、总 2J+1 和宇称。header 保存轨道表、电子数、最终 Parquet 的 SHA-256，以及每个显式块的物理 2J、宇称、零基起始行和长度。
-Parquet 元数据绑定包含块目录的 header 正文。详见[磁盘格式](docs/CSF_DESCRIPTOR_GUIDE.md#disk-layout)。
+## 下载与构建
 
-`relatom-csf` 发行包同时包含 `relatom_csf` Python 包和 Rust 原生命令 `rcsfs`。源码构建见
-[开发说明](docs/development.md)，打包流程见[发布说明](docs/releasing.md)。
-
-## 生成和处理
-
-在计算目录运行 `rcsfs csfsgenerate init-config`，然后编辑 `rcsfs.toml`。例如：
-
-```toml
-conf = "helium"
-
-[csfsgenerate]
-inactive_core = 0
-reference_configuration = ["1s(2,*)"]
-active_space = "2s"
-j_min = 0
-j_max = 0
-excitations = 2
-```
+发行文件见 [GitHub Releases](https://github.com/YenochQin/relatom-csf/releases)。
+要构建当前源码，可浅克隆 `main` 分支。
 
 ```fish
-rcsfs -c rcsfs.toml
-rcsfs info helium_desc.parquet --json
-rcsfs convert reference.c reference_desc.parquet
-rcsfs zero-first reference_desc.parquet helium_desc.parquet ordered_desc.parquet --json
-rcsfs interacting reference_desc.parquet helium_desc.parquet -o filtered_desc.parquet --json
-rcsfs jsplit ordered_desc.parquet --prefix block
-rcsfs restore-csfs --descriptors ordered_desc.parquet --header ordered_header.toml --output ordered.c
+git clone --depth 1 --branch main https://github.com/YenochQin/relatom-csf.git
+and cd relatom-csf
 ```
 
-生成默认采用磁盘模式。用 TOML 的 `output` 或命令行的 `--output` 指定文件名，
-可以用 `--estimate-only` 只查看规模和空间估计。设置 `conf` 和 `as` 后，
-生成文件名为 `{conf}_as{level}raw_desc.parquet`。
-`name_desc.parquet` 和旧的 `name_descriptors.parquet` 都配对 `name_header.toml`。
-LBL 计算时，把所需活性空间从小到大交给同一次 `csfs-split`。每个显式对称块先写上一层的全部 CSF，再按源文件顺序追加本层新增的 CSF。
+源码构建见[开发指南](docs/development.md)。
+安装、常用 `rcsfs` 命令和 Python 示例见[使用指南](docs/relatom-csf-usage.md)。
 
-```fish
-rcsfs csfs-split pool_desc.parquet --header pool_header.toml --prefix lbl \
-    --space AS1=2s,2p --space AS2=3s,3p,3d --space AS3=4s,4p,4d
-```
+| 位置 | 内容 |
+| --- | --- |
+| [使用指南](docs/relatom-csf-usage.md) | 生成、导入、筛选、拆分和导出 CSF 数据。 |
+| [V3 CSF 文件格式](docs/CSF_DESCRIPTOR_GUIDE.md) | Parquet 列、TOML 字段、文件绑定和行顺序。 |
+| [开发指南](docs/development.md)与[发布指南](docs/releasing.md) | 源码构建、测试和打包。 |
+| [`src/`](src/) 与 [`relatom_csf/`](relatom_csf/) | Rust 实现和 Python API。 |
+| [`examples/`](examples/) 与 [`tests/`](tests/) | 示例、样例数据和测试。 |
 
-每层各有一份 Parquet 文件和配套 header。最大层也需要此前缀时，将它列为独立输出。
-此例另生成 `lblAS3_desc.lbl-prefix.json`，记录文件摘要、显式块对应和各块父层行数。[前缀清单格式](docs/CSF_DESCRIPTOR_GUIDE.md#layer-by-layer-split-order)
-
-`zero-first` 和 `interacting` 直接读写 V3 Parquet 文件及配套 header。
-`zero-first` 在每个显式对称性块中先写零阶参考，再按原顺序写参考中没有的全空间 CSF。
-输出 header 的 `[block_info].zero_order_counts` 按文件分块顺序记录各块开头的零阶 CSF 数。
-`interacting` 先写参考，再写参考中没有且通过占据数结构上界筛选的候选 CSF。
-这个上界可能保留完整角代数筛选会排除的候选。
-
-Python 中用 `convert_csfs` 显式导入文本，`read_csfs` 读取 header 和数值行，
-`select_csfs` 按递增且唯一的零基索引选择，`restore_csfs_from_descriptors` 显式恢复
-文本。直接生成用 `generate_csfs_from_transcript(transcript, output_path)`。
-完整示例见[英文说明](README.md)，变更见[更新日志](docs/CHANGELOG.md)。
-
-[CSF 生成源码布局](docs/GENERATION_SOURCE_LAYOUT.md)
+本仓库采用 [MIT 许可证](LICENSE)。
