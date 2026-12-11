@@ -137,6 +137,7 @@ completing a build does not start a publication. Its inputs are:
 | --- | --- | --- |
 | `version` | Required | Exact source version, currently `4.3.3`. |
 | `publish_pypi` | Off | Upload the validated packages to PyPI. |
+| `pypi_attestations` | On | Generate PyPI publishing provenance. This option applies to the PyPI job. |
 | `github_release` | Off | Create a GitHub Release using the same packages. |
 | `draft` | On | Keep the GitHub Release as a draft; turn off only for formal publication. |
 
@@ -171,6 +172,15 @@ failed job reuses the run's existing validated artifact. Resolve any existing
 file/Release conflict before retrying; successful uploads are not overwritten.
 The workflow has no rollback across services; inspect each job's result.
 The concurrency group serializes runs of this publishing workflow.
+
+If Sigstore Rekor returns an HTTP 5xx while generating PyPI attestations,
+retry the failed PyPI job in the original run after Rekor recovers. This
+reuses the validated files, including when the GitHub Release already exists.
+If a new release run must proceed during a Sigstore outage, turn off
+`pypi_attestations` when starting that run. Changing the input requires a new
+run and new build artifacts. The PyPI upload still uses Trusted Publishing
+and verifies package metadata. Files uploaded with this setting carry no
+PyPI publishing attestation.
 
 A dry run (both destination options off) does not exercise PyPI authorization.
 PyPI uploads only work for filenames that have not already been used. For a

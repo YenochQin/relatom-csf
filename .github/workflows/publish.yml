@@ -12,6 +12,10 @@ on:
         required: true
         default: false
         type: boolean
+      pypi_attestations:
+        description: "Generate PyPI attestations (disable only for a Sigstore outage)"
+        default: true
+        type: boolean
       github_release:
         description: "Create a GitHub Release with the same validated packages"
         required: true
@@ -177,6 +181,7 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist/
+          attestations: ${{ inputs.pypi_attestations }}
 
   github_release:
     needs: prepare
