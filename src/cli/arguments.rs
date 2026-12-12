@@ -183,7 +183,7 @@ pub(super) fn fields(command: &str) -> Vec<Field> {
                 "manifest",
                 Some("manifest"),
                 Text,
-                "LBL prefix manifest for adjacent split outputs."
+                "Legacy split manifest (new splits use the bound TOML headers automatically)."
             ),
             field!(
                 "blocks",

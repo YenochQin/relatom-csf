@@ -175,7 +175,6 @@ fn details(out: &mut String, stats: &Value) {
         ("output_file", "Output"),
         ("parquet_file", "CSF Parquet"),
         ("header_file", "Header"),
-        ("prefix_manifest", "LBL prefix manifest"),
         ("descriptor_parquet_file", "CSF Parquet"),
         ("descriptor_metadata_file", "CSF metadata"),
     ];

@@ -741,6 +741,46 @@ fn match_log_preserves_all_inputs() {
     }
 }
 
+fn split_headers(p: &Path, result: &Value) -> Vec<Value> {
+    assert!(result.get("prefix_manifest").is_none());
+    assert!(!fs::read_dir(p).unwrap().any(|e| {
+        e.unwrap()
+            .file_name()
+            .to_string_lossy()
+            .ends_with(".lbl-prefix.json")
+    }));
+    result["outputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+        .map(|(index, output)| {
+            let header = p.join(output["header_file"].as_str().unwrap());
+            let document: toml::Value =
+                toml::from_str(&fs::read_to_string(header).unwrap()).unwrap();
+            let lbl = serde_json::to_value(&document["lbl"]).unwrap();
+            assert_eq!(lbl["format"], "rcsfs.lbl-header.v1");
+            assert_eq!(lbl["layer"], index + 1);
+            assert_eq!(lbl["maximum_orbitals"], output["maximum_orbitals"]);
+            if index == 0 {
+                assert!(lbl.get("parent").is_none());
+            } else {
+                let previous = &result["outputs"][index - 1];
+                for (name, field) in [("header", "header_file"), ("descriptor", "output_file")] {
+                    let path = previous[field].as_str().unwrap();
+                    assert_eq!(lbl["parent"][name], path);
+                    use sha2::{Digest, Sha256};
+                    assert_eq!(
+                        lbl["parent"]["binding"][format!("{name}_sha256")],
+                        format!("{:x}", Sha256::digest(fs::read(p.join(path)).unwrap()))
+                    );
+                }
+            }
+            lbl
+        })
+        .collect()
+}
+
 #[test]
 fn lbl_three_layers_preserve_explicit_block_prefixes() {
     use _relatom_csf::descriptor_dataset::{DescriptorRows, header_path};
@@ -750,17 +790,13 @@ fn lbl_three_layers_preserve_explicit_block_prefixes() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     let (input, header) = lbl_source(p, &fixture("lbl_interleaved.c"));
-    // Nonalphabetical labels exercise declaration order in both TOML and the manifest.
+    // Nonalphabetical labels exercise declaration order across bound headers.
     fs::write(p.join("split.toml"), "[csfs-split]\nsplit_csfs_parquet='pool_desc.parquet'\ncsfs_header='pool_header.toml'\nprefix='lbl'\n[csfs-split.active_spaces]\nZ='3s,3p'\nB='4s,4p'\nA='6s,6p'\n").unwrap();
     let result = json(p, &["csfs-split", "-c", "split.toml", "--json"]);
-    let manifest: Value = serde_json::from_slice(
-        &fs::read(p.join(result["prefix_manifest"].as_str().unwrap())).unwrap(),
-    )
-    .unwrap();
-    assert_eq!(manifest["format"], "rcsfs.lbl-prefix.v1");
+    let layers = split_headers(p, &result);
     let file_hash = |path: &Path| format!("{:x}", Sha256::digest(fs::read(path).unwrap()));
-    assert_eq!(manifest["source"]["descriptor_sha256"], file_hash(&input));
-    assert_eq!(manifest["source"]["header_sha256"], file_hash(&header));
+    assert_eq!(layers[0]["source"]["descriptor_sha256"], file_hash(&input));
+    assert_eq!(layers[0]["source"]["header_sha256"], file_hash(&header));
 
     // Independent source ordinals, including an inserted block and a second 1/2+ block.
     let expected = [
@@ -774,11 +810,10 @@ fn lbl_three_layers_preserve_explicit_block_prefixes() {
         pool_bytes.push(row.values.into_iter().map(|v| v as u8).collect::<Vec<_>>());
     }
     for (i, blocks) in expected.iter().enumerate() {
-        let layer = &manifest["layers"][i];
-        let desc = p.join(layer["descriptor"].as_str().unwrap());
+        let layer = &layers[i];
+        let desc = p.join(result["outputs"][i]["output_file"].as_str().unwrap());
         let hdr = header_path(&desc).unwrap();
-        assert_eq!(layer["binding"]["descriptor_sha256"], file_hash(&desc));
-        assert_eq!(layer["binding"]["header_sha256"], file_hash(&hdr));
+        assert_eq!(layer["source"], layers[0]["source"]);
         let reader = DescriptorRows::open(&desc, &hdr).unwrap();
         assert_eq!(
             reader.header().block_lengths,
@@ -825,23 +860,13 @@ fn lbl_three_layers_preserve_explicit_block_prefixes() {
     }
 
     for i in 1..expected.len() {
-        let source = manifest["layers"][i - 1]["descriptor"].as_str().unwrap();
-        let target = manifest["layers"][i]["descriptor"].as_str().unwrap();
-        let result = json(
-            p,
-            &[
-                "match-csfs",
-                source,
-                target,
-                "--manifest",
-                "lblA_desc.lbl-prefix.json",
-                "--json",
-            ],
-        );
+        let source = result["outputs"][i - 1]["output_file"].as_str().unwrap();
+        let target = result["outputs"][i]["output_file"].as_str().unwrap();
+        let result = json(p, &["match-csfs", source, target, "--json"]);
         assert_eq!(result["format"], "rcsfs.basis-match.v1");
         assert_eq!(result["index_base"], 0);
         assert_eq!(result["method"], "lbl_prefix");
-        assert_eq!(result["origin"], manifest["source"]);
+        assert_eq!(result["origin"], layers[0]["source"]);
         let blocks = result["blocks"].as_array().unwrap();
         assert_eq!(blocks.len(), 4);
         let mut args = vec!["match-csfs", source, target, "--json"];
@@ -888,6 +913,18 @@ fn lbl_three_layers_preserve_explicit_block_prefixes() {
         }
     }
 
+    // Explicitly requested legacy manifests remain readable for archived calculations.
+    let manifest = serde_json::json!({
+        "format":"rcsfs.lbl-prefix.v1", "source":layers[0]["source"], "source_peel":layers[0]["source_peel"],
+        "layers": layers.iter().enumerate().map(|(i,layer)| {
+            let output = &result["outputs"][i];
+            let descriptor = output["output_file"].as_str().unwrap();
+            let header = output["header_file"].as_str().unwrap();
+            serde_json::json!({"descriptor":descriptor, "header":header, "blocks":layer["blocks"],
+                "maximum_orbitals":layer["maximum_orbitals"],
+                "binding":{"descriptor_sha256":file_hash(&p.join(descriptor)), "header_sha256":file_hash(&p.join(header))}})
+        }).collect::<Vec<_>>()
+    });
     let verify_manifest = |manifest: &Value| {
         fs::write(p.join("check.json"), serde_json::to_vec(manifest).unwrap()).unwrap();
         invoke(
@@ -927,11 +964,7 @@ fn lbl_three_layers_preserve_explicit_block_prefixes() {
             "--json",
         ],
     );
-    let replacement: Value = serde_json::from_slice(
-        &fs::read(p.join(single["prefix_manifest"].as_str().unwrap())).unwrap(),
-    )
-    .unwrap();
-    assert_eq!(replacement["layers"].as_array().unwrap().len(), 1);
+    assert_eq!(split_headers(p, &single).len(), 1);
     let largest = p.join("lblA_desc.parquet");
     assert_ne!(
         manifest["layers"][2]["binding"]["descriptor_sha256"],
@@ -1117,18 +1150,28 @@ fn lbl_retains_distinct_couplings_and_allows_equal_layers() {
             "--json",
         ],
     );
-    let manifest: Value = serde_json::from_slice(
-        &fs::read(p.join(result["prefix_manifest"].as_str().unwrap())).unwrap(),
-    )
-    .unwrap();
-    for layer in &manifest["layers"].as_array().unwrap()[1..] {
-        let file = p.join(layer["descriptor"].as_str().unwrap());
+    let layers = split_headers(p, &result);
+    for layer in &result["outputs"].as_array().unwrap()[1..] {
+        let file = p.join(layer["output_file"].as_str().unwrap());
         assert_eq!(
             match_indices(&input, &header, &file, &header_path(&file).unwrap(), true).unwrap(),
             [Some(0), Some(1), Some(2)]
         );
     }
-    for block in manifest["layers"][2]["blocks"].as_array().unwrap() {
+    let file = p.join(result["outputs"][2]["output_file"].as_str().unwrap());
+    let selected = p.join("selected_desc.parquet");
+    let sidecar = header_path(&selected).unwrap();
+    _relatom_csf::descriptor_dataset::select(
+        &file,
+        &header_path(&file).unwrap(),
+        &selected,
+        &sidecar,
+        &[0],
+    )
+    .unwrap();
+    let document: toml::Value = toml::from_str(&fs::read_to_string(sidecar).unwrap()).unwrap();
+    assert!(document.get("lbl").is_none());
+    for block in layers[2]["blocks"].as_array().unwrap() {
         assert_eq!(block["parent_rows"], block["rows"]);
         assert_eq!(block["prefix_sha256"], block["rows_sha256"]);
     }

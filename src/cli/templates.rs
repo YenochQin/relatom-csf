@@ -45,7 +45,6 @@ pub(super) fn template(command: &str) -> Option<&'static str> {
             r###"# [match-csfs]
 # source = "old_desc.parquet"
 # target = "new_desc.parquet"
-# manifest = "new_desc.lbl-prefix.json"
 # json = true
 "###
         }

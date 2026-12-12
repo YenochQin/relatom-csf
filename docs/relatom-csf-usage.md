@@ -5,12 +5,12 @@ Python 脚本可以通过 `relatom_csf` 完成同样的数据处理。
 
 ## 安装
 
-处理本文所用的 TOML 头文件需使用 RelAtom CSF 4.3.3 或更新的 4.x 版本。
+处理本文所用的 TOML 头文件需使用 RelAtom CSF 4.3.4 或更新的 4.x 版本。
 可从包索引安装满足该条件的发行版。Python 包需要 Python 3.15 或更新版本，
 安装后同时提供 `relatom_csf` 和 `rcsfs`。
 
 ```fish
-python -m pip install 'relatom-csf>=4.3.3,<5'
+python -m pip install 'relatom-csf>=4.3.4,<5'
 ```
 
 从源码安装时，在 `relatom-csf/` 目录中用 uv 创建该仓库自己的环境。
@@ -114,16 +114,14 @@ rcsfs jsplit ordered_desc.parquet --prefix block
 ```fish
 rcsfs csfs-split helium_desc.parquet --header helium_header.toml \
     --space AS0=1s --space AS1=2s --space AS2=3s
-rcsfs match-csfs helium_as1raw_desc.parquet helium_as2raw_desc.parquet \
-    --manifest helium_as2raw_desc.lbl-prefix.json --json
+rcsfs match-csfs helium_as1raw_desc.parquet helium_as2raw_desc.parquet --json
 ```
 
 当前目录的 `rcsfs.toml` 设置了 `conf = "helium"`，因此各层按
 `helium_as{as}raw_desc.parquet` 命名，并各有一个配套 TOML。
-清单 `helium_as2raw_desc.lbl-prefix.json` 记录各层文件摘要与每块的前缀行数。
+每个头文件的 `[lbl]` 表记录本层序号、活性空间、源轨道顺序和每块的前缀行数。从第二层起，`[lbl.parent]` 记录上一层文件名及摘要。
 未设置 `conf` 时，可用 `--prefix` 为层标记加上文件名前缀。
-`match-csfs` 使用清单验证相邻两层的块和前缀对应关系。匹配独立基组时省略
-`--manifest`，程序会按完整 CSF 行匹配。
+`match-csfs` 自动从配套头文件验证相邻两层的块和前缀对应关系。独立基组按完整 CSF 行匹配。
 
 ## Python 读取、筛选和导出
 

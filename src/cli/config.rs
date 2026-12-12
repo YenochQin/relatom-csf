@@ -255,10 +255,6 @@ pub(super) fn output_paths(job: &Job) -> Result<Vec<PathBuf>> {
         "csfs-split" => {
             let mut outputs = Vec::new();
             let targets = commands::split_targets(s)?;
-            let largest = &targets.last().context("missing split target")?.output;
-            outputs.push(crate::descriptor_operations::lbl_split::manifest_path(
-                largest,
-            ));
             for target in targets {
                 outputs.push(crate::descriptor_dataset::header_path(&target.output)?);
                 outputs.push(target.output);

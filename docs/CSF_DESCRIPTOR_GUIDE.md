@@ -93,20 +93,26 @@ contributes zero rows. Separate blocks with the same J and parity retain their
 source identities. Supply the largest layer explicitly when it also needs this
 ordering. Each output must contain at least one CSF.
 
-The JSON manifest lives next to the largest output, with `.parquet` replaced
-by `.lbl-prefix.json`. Its `format` is `rcsfs.lbl-prefix.v1`. The `source`
-object and each layer's `binding` record SHA-256 digests of the entire Parquet file
-and the entire TOML file, including its first line. The `layers` array follows
-the target declaration order. Each layer names its Parquet file and header
-relative to the manifest and lists one entry per explicit source block.
+From RelAtom CSF 4.3.4, each split header contains a bound `[lbl]` table
+with `format = "rcsfs.lbl-header.v1"`, one-based `layer`, `maximum_orbitals`,
+and the shared `source_peel`. The `[lbl.source]` table identifies the original
+pool by its Parquet and full TOML SHA-256 digests. Starting with layer two,
+`[lbl.parent]` names the preceding descriptor and header in the same directory,
+and `[lbl.parent.binding]` records their file digests. The first layer omits
+both parent tables. The current pair uses the usual V3 binding, which also
+protects all LBL fields. Splitting publishes no additional manifest file.
+Keep raw pairs together under their original names for native MPI reuse.
+Rewriting a dataset through selection or reordering clears the prior LBL table.
+
+Each `[[lbl.blocks]]` entry corresponds to one explicit source block.
 
 | Field | Meaning |
 | --- | --- |
-| `source_block`, `output_block` | Zero-based block numbers. A block absent from a layer has a null output number. |
+| `source_block`, `output_block` | Zero-based block numbers. A block absent from a layer omits `output_block`. |
 | `rows`, `parent_rows` | Current block length and the corresponding block length in the preceding layer. The first layer has zero parent rows. |
 | `rows_sha256`, `prefix_sha256` | Ordered row digests of the whole block and its leading `parent_rows`. An empty sequence uses SHA-256 of zero bytes. |
 
-To reproduce a row digest, expand each V3 row into the manifest's `source_peel`
+To reproduce a row digest, expand each V3 row into the header's `lbl.source_peel`
 order. Insert each missing empty slot as `[0, 0, 1, preceding cumulative 2K+1]`,
 starting with cumulative code 1. Hash the concatenated signed Int8 row bytes,
 including both global columns, with no separators. The producer reopens each
@@ -115,22 +121,24 @@ batch. A consumer can locate the parent by `source_block`, verify both file
 bindings and compare the child's prefix digest to the parent's whole-block digest.
 
 Non-nested targets, duplicate CSFs within a source block and a zero-first source
-are rejected. Prefix counts live in the manifest and are independent of
+are rejected. Prefix counts live in `lbl.blocks` and are independent of
 `block_info.zero_order_counts`.
 
 ## Match two calculation bases
 
-Use `match-csfs` on adjacent LBL outputs with the manifest from their split.
+Use `match-csfs` directly on adjacent split outputs.
 The matcher verifies both Parquet and TOML bindings and recomputes the ordered
 block digests in `source_peel`. Each verified block uses the correspondence
 `i → i` for its parent prefix.
 
 ```fish
-rcsfs match-csfs runAS1_desc.parquet runAS2_desc.parquet \
-    --manifest runAS3_desc.lbl-prefix.json --json
+rcsfs match-csfs runAS1_desc.parquet runAS2_desc.parquet --json
 ```
 
-Omit `--manifest` for independent bases. Exact matching compares complete
+The CLI uses the embedded prefix when the target names the supplied source
+by digest. Independent bases and explicit block pairs use exact matching.
+The optional `--manifest` reader remains available for archived pre-4.3.4 splits.
+Exact matching compares complete
 V3 rows in a shared peel order. Supply `--block SOURCE=TARGET` for each pair
 that needs explicit alignment, using zero-based block indices. An ambiguous
 block, duplicate identity in a paired block, or incompatible orbital order
@@ -188,7 +196,7 @@ input provides them. Zero-first builds counts from the reference for each block.
 
 ## Rebuild the acceptance sample
 
-Run this from the `relatom-csf/` checkout with `rcsfs` 4.3.3 or later on `PATH`.
+Run this from the `relatom-csf/` checkout with `rcsfs` 4.3.4 or later on `PATH`.
 
 ```fish
 set -l relatom_csf_source (pwd)

@@ -4,7 +4,12 @@
 
 ---
 
-## [4.3.3] — 待发布
+## [4.3.4] — 待发布
+
+- `csfs-split` 将分层和前缀校验信息写入每层已有的 TOML 头文件，取消独立 JSON 清单。
+  `match-csfs` 自动识别相邻层，其他基组仍可精确匹配。
+
+## [4.3.3]
 
 - CSF 数据的配套 TOML 使用 `[csf_info]`，其中 `inactive_core` 和 `peel_subshells`
   存储有序轨道标签数组，`electron_count` 存储总电子数。首行摘要改为

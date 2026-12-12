@@ -1,6 +1,6 @@
 # Preparing a relatom-csf release
 
-The prepared source version is **4.3.3**. Maturin reads it from `Cargo.toml`,
+The prepared source version is **4.3.4**. Maturin reads it from `Cargo.toml`,
 and the native CLI and Python extension use Cargo's package version.
 The local build commands do not upload files or create Git tags. The separate
 manual publishing workflow is described near the end of this guide.
@@ -111,7 +111,7 @@ Review newly introduced license terms and any additional bundled native librarie
 
 Before a separately authorized publication:
 
-1. Confirm ownership/availability of the `relatom-csf` PyPI name and that 4.3.3 is
+1. Confirm ownership/availability of the `relatom-csf` PyPI name and that 4.3.4 is
    unused. A missing project page does not establish name availability.
 2. Review the exact release commit and all changes since the prior release.
    `docs/CHANGELOG.md` retains the development history; finalize its release
@@ -135,7 +135,7 @@ completing a build does not start a publication. Its inputs are:
 
 | Input | Default | Purpose |
 | --- | --- | --- |
-| `version` | Required | Package version. For a new build, use the current source version `4.3.3`. |
+| `version` | Required | Package version. For a new build, use the current source version `4.3.4`. |
 | `publish_pypi` | Off | Upload the validated packages to PyPI. |
 | `pypi_attestations` | On | Generate PyPI publishing provenance. This option applies to the PyPI job. |
 | `reuse_pypi_run_id` | Empty | Reuse validated packages from a run ID, or enter `github-release` to recover a published release. |
@@ -152,7 +152,7 @@ source version for a new build, and select the destinations you intend to use:
 | Off | On | Build, validate and create a GitHub Release (draft by default). |
 | On | On | Build and validate once, then upload the same files to both destinations. |
 
-A prior dry run is optional. Leave `reuse_pypi_run_id` empty for a new build. The GitHub tag is derived as `v{version}`, for example `v4.3.3`.
+A prior dry run is optional. Leave `reuse_pypi_run_id` empty for a new build. The GitHub tag is derived as `v{version}`, for example `v4.3.4`.
 The `draft` option has no effect when `github_release` is off.
 
 ### One build, two independent destinations

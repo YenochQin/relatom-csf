@@ -1,4 +1,4 @@
-//! The manifest contract shared by the LBL splitter and matcher.
+//! The header contract shared by the LBL splitter and matcher.
 use super::{mapping, remap};
 use crate::descriptor_dataset::DescriptorRows;
 use anyhow::{Context, Result, ensure};
@@ -9,7 +9,7 @@ use std::path::Path;
 
 pub(super) const FORMAT: &str = "rcsfs.lbl-prefix.v1";
 
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DatasetBinding {
     pub descriptor_sha256: String,
     pub header_sha256: String,
@@ -25,16 +25,34 @@ pub(super) struct BlockPrefix {
     pub prefix_sha256: String,
 }
 
+pub(super) const HEADER_FORMAT: &str = "rcsfs.lbl-header.v1";
+
 #[derive(Serialize, Deserialize)]
-pub(super) struct Layer {
+pub(super) struct Parent {
     pub descriptor: String,
     pub header: String,
+    pub binding: DatasetBinding,
+}
+
+#[derive(Serialize, Deserialize)]
+pub(super) struct LayerHeader {
+    pub format: String,
+    pub layer: usize,
     pub maximum_orbitals: String,
+    pub source: DatasetBinding,
+    pub source_peel: Vec<String>,
+    pub parent: Option<Parent>,
+    pub blocks: Vec<BlockPrefix>,
+}
+
+// Read-only compatibility for explicitly supplied manifests from earlier split jobs.
+#[derive(Deserialize)]
+pub(super) struct Layer {
     pub binding: DatasetBinding,
     pub blocks: Vec<BlockPrefix>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 pub(super) struct Manifest {
     pub format: String,
     pub source: DatasetBinding,

@@ -377,6 +377,8 @@ impl DatasetHeader {
             .as_table_mut()
             .context("invalid header document")?;
         root.remove("csf_sha256");
+        // Rewriting rows or orbital columns invalidates inherited LBL provenance.
+        root.remove("lbl");
         let info = root
             .get_mut("csf_info")
             .and_then(toml::Value::as_table_mut)
@@ -860,8 +862,21 @@ impl DatasetWriter {
     }
 
     pub(crate) fn prepare_with_zero_order_counts(
+        self,
+        counts: Option<&[usize]>,
+    ) -> Result<PreparedDataset> {
+        self.prepare_output(counts, None)
+    }
+
+    #[cfg(feature = "cli")]
+    pub(crate) fn finish_lbl(self, metadata: toml::Value) -> Result<DatasetStats> {
+        self.prepare_output(None, Some(metadata))?.publish()
+    }
+
+    fn prepare_output(
         mut self,
         counts: Option<&[usize]>,
+        lbl: Option<toml::Value>,
     ) -> Result<PreparedDataset> {
         self.flush()?;
         self.writer.finish()?;
@@ -884,6 +899,13 @@ impl DatasetWriter {
                 .as_table_mut()
                 .expect("finalized block table")
                 .insert("zero_order_counts".into(), counts.into());
+        }
+        if let Some(lbl) = lbl {
+            header
+                .document
+                .as_table_mut()
+                .context("invalid header")?
+                .insert("lbl".into(), lbl);
         }
         let bytes = toml::to_string(&header.document)?.into_bytes();
         let hash = format!("{:x}", Sha256::digest(&bytes));

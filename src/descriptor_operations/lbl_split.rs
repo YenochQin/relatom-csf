@@ -1,7 +1,9 @@
 //! Native csfs-split LBL ordering and its per-explicit-block provenance.
-use super::lbl_prefix::{BlockPrefix, FORMAT, Layer, Manifest, digest, open_bound, verify_layer};
+use super::lbl_prefix::{
+    BlockPrefix, HEADER_FORMAT, LayerHeader, Parent, digest, open_bound, verify_layer,
+};
 use super::{SpaceOutput, active_space_limits};
-use crate::descriptor_dataset::{DatasetStats, DescriptorRows, PreparedDataset};
+use crate::descriptor_dataset::{DatasetStats, DescriptorRows};
 use anyhow::{Context, Result, ensure};
 use arrow::datatypes::ToByteSlice;
 use sha2::{Digest, Sha256};
@@ -9,10 +11,6 @@ use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Seek, Write};
 use std::path::{Path, PathBuf};
-
-pub(crate) fn manifest_path(largest: &Path) -> PathBuf {
-    largest.with_extension("lbl-prefix.json")
-}
 
 fn split_block(
     source: &mut DescriptorRows,
@@ -83,7 +81,6 @@ pub(crate) fn split(
     input: &Path,
     header: &Path,
     targets: &[(PathBuf, PathBuf, String)],
-    manifest: &Path,
 ) -> Result<Vec<DatasetStats>> {
     let (mut source, source_binding) = open_bound(input, header)?;
     ensure!(
@@ -121,7 +118,12 @@ pub(crate) fn split(
                 .unwrap_or(outputs.len())
         })
         .collect();
-    let staging = manifest.parent().context("missing LBL staging directory")?;
+    let staging = targets
+        .first()
+        .context("missing split target")?
+        .0
+        .parent()
+        .context("missing LBL staging directory")?;
     let mut blocks: Vec<Vec<BlockPrefix>> = (0..targets.len()).map(|_| Vec::new()).collect();
     let mut next_block = vec![0; targets.len()];
     let empty_digest = digest(&Sha256::new());
@@ -157,38 +159,39 @@ pub(crate) fn split(
         source.next_descriptor_row()?.is_none(),
         "unconsumed LBL source rows"
     );
-    let ready = outputs
-        .into_iter()
-        .map(|out| out.writer.prepare())
-        .collect::<Result<_>>()?;
-    let stats = PreparedDataset::publish_all(ready)?;
-    let mut layers = Vec::new();
-    for ((path, sidecar, space), blocks) in targets.iter().zip(blocks) {
+    // Files are still private to the CLI staging directory. Seal each parent
+    // before binding its digests into the next header, then publish the batch.
+    let mut stats = Vec::with_capacity(outputs.len());
+    let mut parent = None;
+    for (i, ((out, (path, sidecar, space)), blocks)) in
+        outputs.into_iter().zip(targets).zip(blocks).enumerate()
+    {
+        let metadata = LayerHeader {
+            format: HEADER_FORMAT.into(),
+            layer: i + 1,
+            maximum_orbitals: space.clone(),
+            source: source_binding.clone(),
+            source_peel: peel.clone(),
+            parent,
+            blocks,
+        };
+        stats.push(out.writer.finish_lbl(toml::Value::try_from(&metadata)?)?);
         let (mut reader, binding) = open_bound(path, sidecar)?;
-        verify_layer(&mut reader, &peel, &blocks)
+        verify_layer(&mut reader, &peel, &metadata.blocks)
             .with_context(|| format!("checking LBL layer {}", path.display()))?;
-        layers.push(Layer {
+        parent = Some(Parent {
             descriptor: path
                 .file_name()
-                .and_then(|name| name.to_str())
-                .context("missing LBL descriptor name")?
-                .to_owned(),
+                .and_then(|v| v.to_str())
+                .context("missing descriptor name")?
+                .into(),
             header: sidecar
                 .file_name()
-                .and_then(|name| name.to_str())
-                .context("missing LBL header name")?
-                .to_owned(),
-            maximum_orbitals: space.clone(),
+                .and_then(|v| v.to_str())
+                .context("missing header name")?
+                .into(),
             binding,
-            blocks,
         });
     }
-    let artifact = Manifest {
-        format: FORMAT.to_owned(),
-        source: source_binding,
-        source_peel: peel,
-        layers,
-    };
-    serde_json::to_writer_pretty(File::create_new(manifest)?, &artifact)?;
     Ok(stats)
 }

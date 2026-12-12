@@ -208,8 +208,6 @@ pub(super) fn run(command: &str, s: &Settings) -> Result<Value> {
             let targets = split_targets(s)?;
             let input = s.path("split_csfs_parquet")?;
             let header = s.path("csfs_header")?;
-            let manifest =
-                lbl_split::manifest_path(&targets.last().context("missing split target")?.output);
             let stage = files::stage()?;
             let (mut sources, mut destinations, mut specs) = (Vec::new(), Vec::new(), Vec::new());
             for target in targets {
@@ -226,17 +224,12 @@ pub(super) fn run(command: &str, s: &Settings) -> Result<Value> {
                 sources.extend([staged, staged_header]);
                 destinations.extend([target.output, output_header]);
             }
-            let staged_manifest = stage
-                .path()
-                .join(manifest.file_name().context("missing manifest name")?);
-            sources.push(staged_manifest.clone());
-            destinations.push(manifest.clone());
             files::validate_set(
                 &destinations,
                 &[input.clone(), header.clone()],
                 s.config.as_deref(),
             )?;
-            let results = lbl_split::split(&input, &header, &specs, &staged_manifest)?;
+            let results = lbl_split::split(&input, &header, &specs)?;
             let results = results
                 .into_iter()
                 .enumerate()
@@ -249,7 +242,7 @@ pub(super) fn run(command: &str, s: &Settings) -> Result<Value> {
                 })
                 .collect::<Result<Vec<_>>>()?;
             files::publish(&sources, &destinations, true)?;
-            Ok(json!({"success": true, "outputs": results, "prefix_manifest": manifest}))
+            Ok(json!({"success": true, "outputs": results}))
         }
         "match-csfs" => {
             let (source, source_header) = match_input(s, "source", "source_header")?;
@@ -272,6 +265,8 @@ pub(super) fn run(command: &str, s: &Settings) -> Result<Value> {
                 MatchMode::LblPrefix {
                     manifest: Path::new(path),
                 }
+            } else if blocks.is_empty() {
+                MatchMode::Auto
             } else {
                 MatchMode::Exact { blocks: &blocks }
             };

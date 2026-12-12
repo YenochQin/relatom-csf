@@ -1,5 +1,7 @@
 //! Match descriptor identities before any angular or Hamiltonian data are considered.
-use super::lbl_prefix::{self, DatasetBinding, Manifest, open_bound, verify_layer};
+use super::lbl_prefix::{
+    self, BlockPrefix, DatasetBinding, LayerHeader, Manifest, open_bound, verify_layer,
+};
 use super::{insert_identity, mapping, ordered_peel, remap};
 use crate::descriptor_dataset::{DatasetHeader, DescriptorRow, DescriptorRows};
 use anyhow::{Context, Result, ensure};
@@ -18,6 +20,8 @@ pub struct PoolSelection<'a> {
 }
 
 pub enum MatchMode<'a> {
+    /// Prefer a verified adjacent LBL header, otherwise match exact rows.
+    Auto,
     /// Supply explicit zero-based block pairs where symmetry alone is ambiguous.
     Exact { blocks: &'a [(usize, usize)] },
     /// Adjacent, byte-bound outputs of a single native csfs-split run.
@@ -167,9 +171,26 @@ pub fn match_bases(
         blocks: Vec::new(),
     };
     match mode {
+        MatchMode::Auto => {
+            if let Some((old, child)) = embedded_pair(&source, &target, &result)? {
+                match_prefix(
+                    &mut source,
+                    &mut target,
+                    old.source,
+                    old.source_peel,
+                    &old.blocks,
+                    &child.blocks,
+                    &mut result,
+                )?;
+            } else {
+                match_exact(&mut source, &mut target, &[], &mut result)?;
+            }
+        }
         MatchMode::Exact { blocks } => match_exact(&mut source, &mut target, blocks, &mut result)?,
         MatchMode::LblPrefix { manifest } => {
-            match_prefix(&mut source, &mut target, manifest, &mut result)?;
+            let legacy = serde_json::from_reader(BufReader::new(File::open(manifest)?))
+                .with_context(|| format!("invalid LBL manifest {}", manifest.display()))?;
+            match_legacy(&mut source, &mut target, legacy, &mut result)?;
         }
         MatchMode::FullPool(selection) => {
             match_pool(&mut source, &mut target, selection, &mut result)?;
@@ -178,14 +199,47 @@ pub fn match_bases(
     Ok(result)
 }
 
-fn match_prefix(
+fn embedded_pair(
+    source: &DescriptorRows,
+    target: &DescriptorRows,
+    result: &BasisMatch,
+) -> Result<Option<(LayerHeader, LayerHeader)>> {
+    use lbl_prefix::HEADER_FORMAT;
+    let Some(value) = target.header().document.get("lbl") else {
+        return Ok(None);
+    };
+    let child: LayerHeader = value.clone().try_into()?;
+    let Some(parent) = &child.parent else {
+        return Ok(None);
+    };
+    if parent.binding != result.source {
+        return Ok(None);
+    }
+    let old: LayerHeader = source
+        .header()
+        .document
+        .get("lbl")
+        .context("missing parent LBL header")?
+        .clone()
+        .try_into()?;
+    ensure!(
+        old.format == HEADER_FORMAT
+            && child.format == HEADER_FORMAT
+            && old.layer > 0
+            && old.layer.checked_add(1) == Some(child.layer)
+            && old.source == child.source
+            && old.source_peel == child.source_peel,
+        "incompatible adjacent LBL headers"
+    );
+    Ok(Some((old, child)))
+}
+
+fn match_legacy(
     source: &mut DescriptorRows,
     target: &mut DescriptorRows,
-    path: &Path,
+    manifest: Manifest,
     result: &mut BasisMatch,
 ) -> Result<()> {
-    let manifest: Manifest = serde_json::from_reader(BufReader::new(File::open(path)?))
-        .with_context(|| format!("invalid LBL manifest {}", path.display()))?;
     ensure!(
         manifest.format == lbl_prefix::FORMAT,
         "unsupported LBL manifest format"
@@ -198,12 +252,32 @@ fn match_prefix(
         .next()
         .context("LBL manifest does not bind these adjacent source and target layers")?;
     ensure!(adjacent.next().is_none(), "ambiguous adjacent LBL layers");
+    match_prefix(
+        source,
+        target,
+        manifest.source,
+        manifest.source_peel,
+        &pair[0].blocks,
+        &pair[1].blocks,
+        result,
+    )
+}
+
+fn match_prefix(
+    source: &mut DescriptorRows,
+    target: &mut DescriptorRows,
+    origin: DatasetBinding,
+    source_peel: Vec<String>,
+    previous: &[BlockPrefix],
+    current: &[BlockPrefix],
+    result: &mut BasisMatch,
+) -> Result<()> {
     ensure!(
-        pair[0].blocks.len() == pair[1].blocks.len(),
+        previous.len() == current.len(),
         "different LBL source block tables"
     );
     let mut peel = HashSet::new();
-    for orbital in &manifest.source_peel {
+    for orbital in &source_peel {
         let orbital = orbital.parse::<crate::configuration_generation::Subshell>()?;
         ensure!(peel.insert(orbital), "duplicate LBL source orbital");
     }
@@ -216,19 +290,13 @@ fn match_prefix(
         "LBL source peel overlaps the closed core"
     );
     mapping(&source.header().peel, &target.header().peel)?;
-    let orbitals = OrbitalMapping::new(
-        source.header(),
-        target.header(),
-        manifest.source_peel.clone(),
-    )?;
+    let orbitals = OrbitalMapping::new(source.header(), target.header(), source_peel.clone())?;
     let source_blocks = indexed_blocks(source.header());
     let target_blocks = indexed_blocks(target.header());
-    verify_layer(source, &manifest.source_peel, &pair[0].blocks)
-        .context("checking LBL source layer")?;
-    verify_layer(target, &manifest.source_peel, &pair[1].blocks)
-        .context("checking LBL target layer")?;
+    verify_layer(source, &source_peel, previous).context("checking LBL source layer")?;
+    verify_layer(target, &source_peel, current).context("checking LBL target layer")?;
 
-    for (parent, child) in pair[0].blocks.iter().zip(&pair[1].blocks) {
+    for (parent, child) in previous.iter().zip(current) {
         ensure!(
             child.parent_rows == parent.rows && child.prefix_sha256 == parent.rows_sha256,
             "LBL prefix differs from its parent in source block {}",
@@ -254,7 +322,7 @@ fn match_prefix(
         result.blocks.push(block);
     }
     result.method = "lbl_prefix";
-    result.origin = Some(manifest.source);
+    result.origin = Some(origin);
     result.orbitals = Some(orbitals);
     Ok(())
 }
