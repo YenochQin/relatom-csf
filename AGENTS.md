@@ -49,8 +49,9 @@ After staging, check the Python API and types.
 
 ```fish
 python -m pytest tests/rcsfs_test.py
-ruff check relatom_csf/ tests/
-basedpyright relatom_csf/
+ruff check
+ruff format --check
+ty check
 ```
 
 Keep maintained tests self-contained with small realistic fixtures in

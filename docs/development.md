@@ -41,8 +41,10 @@ The copy derives the ABI suffix from the local interpreter and handles Linux/mac
 Rust tests use `cargo test --release --locked` with the local environment activated and do not require this extension copy.
 
 The `test` dependency group supplies the CI test dependencies, including Maturin
-for backend tests. CI installs it with `python -m pip install --group test` and
-checks pytest startup before compiling. Local `dev` includes this group.
+for backend tests. CI installs the `test` and `lint` groups with uv and
+checks pytest startup before compiling. Local `dev` includes both groups.
+Run `ruff check`, `ruff format --check` and `ty check` in the active environment
+to check the Python code without building the extension.
 CI runs the Rust suite once with `--no-default-features --features cli`;
 `cargo test` also builds the executable used by the integration tests, so a
 separate CLI build is unnecessary. It then builds the Python extension and runs

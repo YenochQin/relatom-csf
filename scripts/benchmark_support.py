@@ -26,6 +26,7 @@ from typing import Any, NotRequired, Protocol, TypedDict
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = REPO_ROOT / "tests" / "fixtures" / "transcripts.toml"
 
+
 def _placeholder_prefixes() -> tuple[tuple[str, str], ...]:
     """Absolute prefixes replaced by a placeholder when a report is written.
 
@@ -120,7 +121,11 @@ def verify_registered_transcript(
             f"registered baseline is {expected_occupations}"
         )
     expected_records = record["expected_records"]
-    if records is not None and expected_records is not None and records != expected_records:
+    if (
+        records is not None
+        and expected_records is not None
+        and records != expected_records
+    ):
         raise SystemExit(
             f"{path.name} counted {records} records but the registered baseline is "
             f"{expected_records}"
@@ -193,7 +198,7 @@ def _run_git(
             text=True,
             check=True,
         )
-    except (OSError, subprocess.CalledProcessError):
+    except OSError, subprocess.CalledProcessError:
         return None
     if reject_stderr and completed.stderr.strip():
         raise SystemExit(
@@ -345,9 +350,7 @@ def _git_metadata() -> GitIdentity:
     }
     if entries:
         metadata["dirty_diff_sha256"] = _dirty_fingerprint(entries)
-        metadata["dirty_paths"] = sorted(
-            path for _status, path, _origin in entries
-        )
+        metadata["dirty_paths"] = sorted(path for _status, path, _origin in entries)
     return metadata
 
 
@@ -380,7 +383,7 @@ def filesystem_type(path: Path) -> str | None:
         completed = subprocess.run(
             ["mount"], capture_output=True, text=True, check=True
         )
-    except (OSError, subprocess.CalledProcessError):
+    except OSError, subprocess.CalledProcessError:
         return None
     resolved = str(path.resolve())
     best: tuple[int, str] | None = None
@@ -417,7 +420,7 @@ def _total_memory_bytes() -> int | None:
     try:
         page_size = os.sysconf("SC_PAGE_SIZE")
         pages = os.sysconf("SC_PHYS_PAGES")
-    except (ValueError, OSError, AttributeError):
+    except ValueError, OSError, AttributeError:
         return None
     if not isinstance(page_size, int) or not isinstance(pages, int):
         return None
@@ -472,8 +475,10 @@ def _matches_prefix(value: str, prefix: str) -> bool:
     separator = "\\" if _looks_windows(value) else "/"
     trimmed = prefix.rstrip("/\\")
     if _looks_windows(value) or _looks_windows(prefix):
-        return value.casefold().replace("\\", "/").startswith(
-            trimmed.casefold().replace("\\", "/") + "/"
+        return (
+            value.casefold()
+            .replace("\\", "/")
+            .startswith(trimmed.casefold().replace("\\", "/") + "/")
         )
     return value.startswith(trimmed + separator)
 
@@ -500,7 +505,7 @@ def normalize_path(value: str) -> str:
     return value
 
 
-def normalize_report_paths(value: Any) -> Any:
+def normalize_report_paths(value: object) -> object:
     """Recursively replace absolute paths in a report before it is written.
 
     Reports are committed, so a path from the machine that produced them is
@@ -579,10 +584,7 @@ def verify_source_unchanged(start: SourceIdentity, end: SourceIdentity) -> None:
         for field in ("commit", "tree", "dirty", "dirty_diff_sha256")
         if start_git.get(field) != end_git.get(field)
     ]
-    if (
-        start["extension"].get("module_sha256")
-        != end["extension"].get("module_sha256")
-    ):
+    if start["extension"].get("module_sha256") != end["extension"].get("module_sha256"):
         changed.append(
             (
                 "extension.module_sha256",
@@ -591,7 +593,9 @@ def verify_source_unchanged(start: SourceIdentity, end: SourceIdentity) -> None:
             )
         )
     if changed:
-        detail = "; ".join(f"{field}: {before} -> {after}" for field, before, after in changed)
+        detail = "; ".join(
+            f"{field}: {before} -> {after}" for field, before, after in changed
+        )
         raise SystemExit(
             f"the source changed while it was being measured ({detail}); the report "
             f"would describe two different states. Re-run against a source that stays put."
@@ -621,7 +625,9 @@ def write_report(report: dict[str, Any], output: Path | None) -> None:
     """Write a normalized report to stdout or to ``output``."""
     import json
 
-    encoded = json.dumps(normalize_report_paths(report), indent=2, sort_keys=True) + "\n"
+    encoded = (
+        json.dumps(normalize_report_paths(report), indent=2, sort_keys=True) + "\n"
+    )
     if output is None:
         print(encoded, end="")
     else:

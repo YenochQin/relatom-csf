@@ -24,8 +24,7 @@ def _assert_binding(descriptors: Path, header: Path) -> str:
     expected = hashlib.sha256(raw.split(b"\n", 1)[1]).hexdigest()
     document = tomllib.loads(raw.decode())
     assert (
-        document["csf_sha256"]
-        == hashlib.sha256(descriptors.read_bytes()).hexdigest()
+        document["csf_sha256"] == hashlib.sha256(descriptors.read_bytes()).hexdigest()
     )
     symmetries = pq.read_table(
         descriptors, columns=["total_two_j_plus_one", "parity"]
@@ -126,9 +125,7 @@ def test_disk_api_binds_completed_header_and_rejects_tampering(
     assert stats["success"] is True
     _assert_binding(descriptors, header)
     electrons = 2 + 2 * core
-    assert (
-        tomllib.loads(header.read_text())["csf_info"]["electron_count"] == electrons
-    )
+    assert tomllib.loads(header.read_text())["csf_info"]["electron_count"] == electrons
     restored = tmp_path / "restored.c"
     restore_csfs_from_descriptors(descriptors, header, restored)
     assert "2s ( 2)" in restored.read_text()

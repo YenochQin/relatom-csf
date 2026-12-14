@@ -35,7 +35,9 @@ def test_split_api_keeps_the_explicit_block_rows(dataset: Path, tmp_path: Path) 
     assert not list(output.glob("*.c"))
 
 
-def test_short_name_infers_block_prefix_and_wavefunction(dataset: Path, tmp_path: Path) -> None:
+def test_short_name_infers_block_prefix_and_wavefunction(
+    dataset: Path, tmp_path: Path
+) -> None:
     short = dataset.with_name("basis_desc.parquet")
     dataset.rename(short)
     (tmp_path / "basis.w").write_bytes(b"orbitals")
@@ -44,7 +46,9 @@ def test_short_name_infers_block_prefix_and_wavefunction(dataset: Path, tmp_path
     api = split_csfs_by_j(short, output_dir=python_dir)
     result = cli.run(["jsplit", str(short), "--json"], cwd=tmp_path)
     assert result.returncode == 0, result.stderr
-    for rust, python in zip(json.loads(result.stdout)["outputs"], api["outputs"], strict=True):
+    for rust, python in zip(
+        json.loads(result.stdout)["outputs"], api["outputs"], strict=True
+    ):
         assert Path(rust["output_file"]).name == Path(python["output_file"]).name
         assert rust["output_file"].startswith("basis_b")
         assert (tmp_path / rust["w_file"]).read_bytes() == b"orbitals"

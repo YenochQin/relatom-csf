@@ -81,7 +81,12 @@ def test_config_generation_v3_metadata_and_roundtrip(tmp_path: Path) -> None:
     assert frame.columns == [
         f"sub{index}_{channel}"
         for index in range(len(peel))
-        for channel in ("occupation", "seniority", "two_j_plus_one", "cumulative_two_k_plus_one")
+        for channel in (
+            "occupation",
+            "seniority",
+            "two_j_plus_one",
+            "cumulative_two_k_plus_one",
+        )
     ] + ["total_two_j_plus_one", "parity"]
     assert frame.dtypes == [pl.Int8] * frame.width
     assert frame["total_two_j_plus_one"].to_list() == [1]
@@ -180,7 +185,10 @@ def test_config_multiple_lists_union_and_exact_dedup(
     assert stats["duplicate_count"] == 1
     descriptors = pl.read_parquet(tmp_path / "union_descriptors.parquet")
     assert descriptors.height == 2
-    assert {row[0] for row in descriptors.select("sub0_occupation").iter_rows()} == {0, 2}
+    assert {row[0] for row in descriptors.select("sub0_occupation").iter_rows()} == {
+        0,
+        2,
+    }
     restored = tmp_path / "restored.c"
     restore_csfs_from_descriptors(
         tmp_path / "union_descriptors.parquet",

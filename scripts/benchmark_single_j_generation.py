@@ -16,7 +16,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 
 
-def digest(path):
+def digest(path: Path) -> str:
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 

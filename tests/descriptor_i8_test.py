@@ -79,7 +79,9 @@ def test_restore_rejects_zero_as_angular_code(
     pq.write_table(table.replace_schema_metadata(metadata), invalid)
     seal(header, invalid)
     output = tmp_path / "rejected.c"
-    with pytest.raises((ValueError, RuntimeError, OSError), match="code must be in 1..=127"):
+    with pytest.raises(
+        (ValueError, RuntimeError, OSError), match="code must be in 1..=127"
+    ):
         restore_csfs_from_descriptors(invalid, header, output, indices=indices)
     assert not output.exists()
 

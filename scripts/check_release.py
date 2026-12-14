@@ -269,7 +269,9 @@ def smoke(unpacked: Path) -> None:
         for entry in metadata.entry_points
     )
     binary_name = "rcsfs.exe" if sys.platform == "win32" else "rcsfs"
-    binary = unpacked / f"{WHEEL_NAME}-{metadata.version}.data" / "scripts" / binary_name
+    binary = (
+        unpacked / f"{WHEEL_NAME}-{metadata.version}.data" / "scripts" / binary_name
+    )
     binary.chmod(binary.stat().st_mode | 0o111)
     env = {
         key: value

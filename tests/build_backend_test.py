@@ -37,7 +37,9 @@ def _wheels(
     with zipfile.ZipFile(library, "w") as z:
         z.writestr("relatom_csf/__init__.py", "# library API\n")
         z.writestr("relatom_csf/_relatom_csf.so", b"extension")
-        z.writestr(f"{prefix}.dist-info/METADATA", "Name: relatom-csf\nVersion: 3.0.0\n")
+        z.writestr(
+            f"{prefix}.dist-info/METADATA", "Name: relatom-csf\nVersion: 3.0.0\n"
+        )
         z.writestr(f"{prefix}.dist-info/RECORD", "old record\n")
     with zipfile.ZipFile(native, "w") as z:
         z.writestr(f"{prefix}.data/scripts/{executable}", payload)
@@ -156,7 +158,11 @@ def test_both_build_hooks_merge_native_command(
     calls = []
     library, native = _wheels(tmp_path)
 
-    def build(directory, settings, metadata_directory=None):
+    def build(
+        directory: str,
+        settings: dict[str, list[str]],
+        metadata_directory: str | None = None,
+    ) -> str:
         args = settings["maturin.build-args"]
         source = native if "bin" in args else library
         calls.append(("wheel", args))
@@ -164,7 +170,11 @@ def test_both_build_hooks_merge_native_command(
         target.write_bytes(source.read_bytes())
         return source.name
 
-    def build_editable(directory, settings, metadata_directory=None):
+    def build_editable(
+        directory: str,
+        settings: dict[str, list[str]],
+        metadata_directory: str | None = None,
+    ) -> str:
         calls.append(("editable", settings["maturin.build-args"]))
         target = Path(directory) / library.name
         target.write_bytes(library.read_bytes())

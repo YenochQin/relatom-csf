@@ -73,7 +73,9 @@ def test_physical_seniority_values_and_exact_text_restoration(tmp_path: Path) ->
     ]
     output = tmp_path / "restored.c"
     restore_csfs_from_descriptors(descriptors, header, output)
-    expected = source.read_bytes().replace(b"  2s  2p  3s  4f\n", b"  2s   2p   3s   4f\n", 1)
+    expected = source.read_bytes().replace(
+        b"  2s  2p  3s  4f\n", b"  2s   2p   3s   4f\n", 1
+    )
     assert output.read_bytes() == expected
 
 

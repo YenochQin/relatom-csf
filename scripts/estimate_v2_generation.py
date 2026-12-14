@@ -141,9 +141,7 @@ def main() -> int:
             "threads": args.threads,
             "memory_budget_mib": args.memory_budget_mib,
             "counted_records_are": "pre-de-duplication",
-            "space_checked": bool(
-                args.scratch_dir or args.staging_dir or destinations
-            ),
+            "space_checked": bool(args.scratch_dir or args.staging_dir or destinations),
         },
         "wall_seconds": wall_seconds,
         "filesystem": filesystem_metadata(Path.cwd()),

@@ -52,7 +52,9 @@ def wrap_calls(text: str, sections: dict[str, int]) -> str:
             while statement.rstrip().endswith("&"):
                 statement += lines[i]
                 i += 1
-            name = re.match(r"\s*call\s+(\w+)", statement.replace("&", " "), re.IGNORECASE)
+            name = re.match(
+                r"\s*call\s+(\w+)", statement.replace("&", " "), re.IGNORECASE
+            )
             section = sections.get(name[1].lower()) if name else None
             if section is not None:
                 result.append(f"      call bench_begin({section})\n")

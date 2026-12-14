@@ -38,8 +38,12 @@ def test_read_rejects_invalid_zero_order_counts(tmp_path: Path, entry: str) -> N
     path = tmp_path / "basis_descriptors.parquet"
     convert_csfs(FIXTURE, path)
     header = descriptor_header_path(path)
-    body = header.read_bytes().split(b"\n", 1)[1].replace(
-        b"[block_info]\n", f"[block_info]\nzero_order_counts = {entry}\n".encode()
+    body = (
+        header.read_bytes()
+        .split(b"\n", 1)[1]
+        .replace(
+            b"[block_info]\n", f"[block_info]\nzero_order_counts = {entry}\n".encode()
+        )
     )
     rebind_header(path, header, body)
     with pytest.raises(OSError, match="zero_order_counts"):
@@ -62,7 +66,11 @@ def test_whole_block_split_keeps_zero_order_count(tmp_path: Path) -> None:
     assert read_zero_order_counts(path) is None
     select_csfs(path, reference, [1, 2, 4])
     partition_csfs(
-        reference, descriptor_header_path(reference), path, descriptor_header_path(path), ordered
+        reference,
+        descriptor_header_path(reference),
+        path,
+        descriptor_header_path(path),
+        ordered,
     )
     stats = split_csfs_by_j(ordered, output_dir=tmp_path)
     assert read_zero_order_counts(ordered) == [1, 2]
@@ -80,8 +88,10 @@ def test_truncation_history_survives_read_selection_and_combination(
     for count, path in enumerate(pairs, start=1):
         convert_csfs(FIXTURE, path)
         header = descriptor_header_path(path)
-        body = header.read_bytes().split(b"\n", 1)[1].replace(
-            b"truncated_count = 0", f"truncated_count = {count}".encode()
+        body = (
+            header.read_bytes()
+            .split(b"\n", 1)[1]
+            .replace(b"truncated_count = 0", f"truncated_count = {count}".encode())
         )
         body = body.replace(b"total_lines = 6", b"total_lines = 7")
         bound = rebind_header(path, header, body)

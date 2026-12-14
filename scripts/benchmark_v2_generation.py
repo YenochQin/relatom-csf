@@ -142,7 +142,9 @@ class ScratchMonitor(threading.Thread):
     exact peak.
     """
 
-    def __init__(self, root: Path, interval: float = SCRATCH_SAMPLE_INTERVAL_SECONDS):
+    def __init__(
+        self, root: Path, interval: float = SCRATCH_SAMPLE_INTERVAL_SECONDS
+    ) -> None:
         super().__init__(daemon=True)
         self.root = root
         self.interval = interval

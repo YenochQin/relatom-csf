@@ -281,8 +281,7 @@ def test_backends_keep_orbitals_without_target_records(
     for backend, header in [("memory", memory_header), ("disk", disk_header)]:
         descriptor = tmp_path / f"{backend}_desc.parquet"
         assert (
-            header["csf_sha256"]
-            == hashlib.sha256(descriptor.read_bytes()).hexdigest()
+            header["csf_sha256"] == hashlib.sha256(descriptor.read_bytes()).hexdigest()
         )
     assert memory_header["block_info"] == disk_header["block_info"]
     assert memory_header["csf_info"] == disk_header["csf_info"]

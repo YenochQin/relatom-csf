@@ -22,7 +22,6 @@ __pycache__/
 .venv/
 uv.lock
 .env/
-.python-version
 
 # IDE 文件
 .vscode/

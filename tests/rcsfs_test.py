@@ -83,7 +83,9 @@ def test_match_pool_csfs_verifies_reordered_rows_and_explicit_blocks(
     target = write_subset("target", [[10], [3, 4, 0], [5], [8]])
     old = [0, 1, 3, 7, 9, 10]
     new = [10, 3, 4, 0, 5, 8]
-    result = relatom_csf.match_pool_csfs(source, target, pool, old, new, pool_sha256=digest)
+    result = relatom_csf.match_pool_csfs(
+        source, target, pool, old, new, pool_sha256=digest
+    )
     assert result["method"] == "full_pool"
     assert [b["origin_block"] for b in result["blocks"]] == [3, 0, 1, 2]
     assert [b["rows"] for b in result["blocks"]] == [
@@ -114,14 +116,18 @@ def test_match_pool_csfs_verifies_reordered_rows_and_explicit_blocks(
             source, target, pool, old, [10, 4, 3, 0, 5, 8], pool_sha256=digest
         )
     with pytest.raises(OSError, match="different full pool"):
-        relatom_csf.match_pool_csfs(source, target, pool, old, new, pool_sha256="0" * 64)
+        relatom_csf.match_pool_csfs(
+            source, target, pool, old, new, pool_sha256="0" * 64
+        )
     with pytest.raises(OSError, match="duplicate full-pool index 4"):
         relatom_csf.match_pool_csfs(
             source, target, pool, old, [10, 3, 4, 4, 5, 8], pool_sha256=digest
         )
     mixed = write_subset("mixed", [[0, 10]])
     with pytest.raises(OSError, match="does not preserve full-pool block"):
-        relatom_csf.match_pool_csfs(source, mixed, pool, old, [0, 10], pool_sha256=digest)
+        relatom_csf.match_pool_csfs(
+            source, mixed, pool, old, [0, 10], pool_sha256=digest
+        )
 
 
 def _interaction_inputs(tmp_path: Path) -> tuple[Path, Path]:
@@ -212,7 +218,7 @@ def test_select_interacting_csfs_rejects_non_integer_workers(
             source,
             candidates,
             tmp_path / "selected_descriptors.parquet",
-            num_workers=num_workers,  # pyright: ignore[reportArgumentType]
+            num_workers=num_workers,  # ty: ignore[invalid-argument-type]
         )
 
 

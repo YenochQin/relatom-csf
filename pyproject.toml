@@ -47,6 +47,7 @@ test = [
 ]
 dev = [
     { include-group = "test" },
+    { include-group = "lint" },
     "pytest-pretty>=1.2.0",
     "jupyter>=1.0.0",
     "jupyterlab>=4.0.0",
@@ -55,8 +56,8 @@ dev = [
     "notebook>=7.0.0",
 ]
 lint = [
-    "basedpyright>=1.39.9",
-    "ruff>=0.8.2",
+    "ty>=1.4.0",
+    "ruff>=0.16.7",
 ]
 
 [tool.maturin]
@@ -92,21 +93,6 @@ cache-keys = [
     { file = "licenses/*.txt" },
 ]
 
-[tool.basedpyright]
-venvPath = "."
-venv = ".venv"
-include = ["relatom_csf"]
-pythonVersion = "3.15"
-typeCheckingMode = "strict"
-
-# reportMissingImports = "error"
-# reportMissingTypeStubs = false
-reportAny = "error"
-reportInvalidCast = "error"
-reportUninitializedInstanceVariable = "error"
-reportUnusedCallResult = "error"
-reportUnreachable = "error"
-
 [[tool.uv.index]]
 name = "tuna"
 url = "https://pypi.tuna.tsinghua.edu.cn/simple/"
@@ -122,3 +108,22 @@ testpaths = ["tests"]
 addopts = "--ignore=temp -p no:speed"
 # Test the checkout's Python package and its staged extension before site-packages.
 pythonpath = ["."]
+
+[tool.ruff]
+include = ["*.py", "*.pyi", "pyproject.toml"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "I", "ANN", "PYI", "NPY201"]
+preview = true
+
+[tool.ruff.lint.per-file-ignores]
+"relatom_csf/_relatom_csf.pyi" = ["PYI021"]  # Public API hover documentation.
+
+[tool.ty.src]
+include = ["relatom_csf", "build_backend.py"]
+
+[tool.ty.rules]
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-unresolved-reference = "warn"
+unsound-return = "error"
