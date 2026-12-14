@@ -1,55 +1,82 @@
-# RelAtom CSF Guidelines
+# RelAtom CSF
 
-## Shell commands
+In the RelAtom workspace, also follow the [parent instructions](../AGENTS.md) for
+environment setup, build locations, calculation authorization and two-layer Git operations.
+Use fish for all user-facing commands and label shell blocks `fish`.
 
-All shell commands shown to the user, including replies, documentation, and copyable examples, must use fish shell syntax. Label shell code blocks as `fish`; do not output Bash commands or Bash-specific syntax. Use fish-compatible variable assignments, environment variables, control flow, and virtual-environment activation.
+## Scope and ownership
 
-## Ownership and interfaces
+Keep Rust algorithms independent of argument parsing in `src/cli/` (`rcsfs`).
+Keep the PyO3 entry in `src/lib.rs` thin. Follow registration in
+`src/python_bindings.rs` to the feature-specific bindings.
 
-`relatom-csf` distributes the `relatom_csf` Python package and the native `rcsfs` command. The Python API lives in `relatom_csf/`, the extension in `relatom_csf._relatom_csf`, and the CLI implementation in `src/cli/`. Keep Python library APIs independent of command parsing.
+For Python API changes check the public wrappers and exports in
+`relatom_csf/__init__.py`, shared types in `_types.py` and native signatures in
+`_relatom_csf.pyi`. Update affected layers together. Preserve `pathlib.Path`
+support, validate external inputs and expose Rust types explicitly.
 
-- Keep PyO3 bindings in `src/lib.rs` thin and put algorithms in Rust modules.
-- Public Python functions and types are defined by `relatom_csf/__init__.py` and `relatom_csf/_relatom_csf.pyi`; update them together. Internal Rust types are not automatically Python exports.
-- Preserve `pathlib.Path` support and validate external inputs at the Python boundary.
-- Use `src/descriptor_schema.rs` for the V3 file contract and `src/descriptor_v3.rs` for encoding, decoding, and restoration. Consult these files when changing formats rather than reproducing their schema elsewhere.
+## Environment and checks
 
-## Environment and build routing
-
-This subrepository uses its own Python 3.15 `.venv`, independently of the paired workspace's Tools environment. Run setup and synchronization here, then activate it before Cargo so PyO3 finds the intended interpreter.
+Use this checkout's own Python 3.15 `.venv`. In the workspace, set
+[`TMPDIR` and `CARGO_TARGET_DIR`](../AGENTS.md#build-directories) before
+building. Sync here for setup or dependency changes. Activate before Cargo
+so PyO3 uses the intended interpreter.
 
 ```fish
 uv sync --python 3.15 --no-editable --group lint
 source .venv/bin/activate.fish
 ```
 
-Choose the build output the task actually uses:
+- For Rust changes use `cargo test --release --locked` or a test filter.
+  No wheel is needed.
+- For Python tests follow [extension staging](docs/development.md#in-tree-extension-used-by-this-repositorys-python-tests).
+  Pytest imports the checkout. After Rust changes refresh the staged extension
+  from the active Cargo target directory and verify its import path. For native
+  workspace builds import `os` in the staging snippet and replace
+  `Path("target/release")` with `Path(os.environ["CARGO_TARGET_DIR"]) / "release"`.
+  Sync updates the installed wheel only. Avoid `maturin develop`.
+- For distributions follow [wheel packaging](docs/development.md#distributable-wheels).
+  In the workspace use `uv build --python .venv/bin/python --out-dir "$TMPDIR/dist"`.
+  The PEP 517 backend combines separate native CLI and PyO3 wheels. Keep wheel
+  and editable hooks, script permissions, RECORD, sdist contents and release
+  checks consistent.
+- For Workflows integration [reinstall this checkout](../README.md#development-workflow)
+  from Workflows and test with its interpreter.
 
-- Rust algorithms: `cargo test` or a relevant test-name filter needs no wheel build.
-- Local installed wheel: `uv sync --no-editable --group lint` rebuilds the package when its source cache keys change.
-- Python tests here: pytest's `pythonpath = ["."]` selects the in-tree `relatom_csf/` package. Refresh its extension after Rust changes; syncing the environment alone does not update it.
-- Distributable wheel: use the PEP 517 backend through `uv build --python .venv/bin/python`; it combines separately audited native-CLI and PyO3 wheels. A single direct Maturin build is only a component. Keep wheel and editable hooks, `.data/scripts` permissions, RECORD, sdist inclusion and release checks in sync.
-- Tools consumers use the PyPI dependency declared in `relatom-workflows/pyproject.toml`. To test this checkout with Tools, follow the workspace guide to install it into the Tools `.venv` from `relatom-workflows/`, then run the integration tests with that interpreter.
+Run affected checks and both suites for binding or format changes. Expand to
+full suites for shared contracts. Use the `test` dependencies shared with CI.
+After staging, check the Python API and types.
 
-For in-tree tests and distributable wheels, read [development.md](docs/development.md). Use wheel installation for this environment; avoid `maturin develop`, which replaces it with an editable installation.
+```fish
+python -m pytest tests/rcsfs_test.py
+ruff check relatom_csf/ tests/
+basedpyright relatom_csf/
+```
 
-## Format invariants
+Keep maintained tests self-contained with small realistic fixtures in
+`tests/fixtures/` and regressions for changed public behavior. Use `scripts/`
+for benchmarks. Keep one-off probes outside test discovery in ignored `temp/`.
+Route workspace builds and calculation runs to the parent's `temp/tests/`.
+Check documentation links and examples after edits.
 
-V3 CSF rows store complete Int8 occupation, physical seniority, 2J+1, cumulative 2K+1 and parity. Read [the CSF format guide](docs/CSF_DESCRIPTOR_GUIDE.md) when changing V3 input, output or transformations. Preserve row order, ordered peel coupling, explicit block identity and the bound header. Use the shared `src/seniority.rs` state table for text import and restoration.
+## Format constraints
 
-Text and generation limits use physical **2J**. The V3 row stores **2J+1** with separate parity. CSF records have three lines after the five-line header. Test changes to parsing, conversion, restoration, or splitting against realistic fixtures.
+For V3 changes read the [format guide](docs/CSF_DESCRIPTOR_GUIDE.md),
+`src/descriptor_schema.rs` for layout and `src/descriptor_v3.rs` for encoding,
+decoding and restoration. Reuse the state table in `src/seniority.rs`.
 
-## Validation and temporary work
+Text and generation limits use physical **2J**. Text CSFs use three lines per
+record after a five-line header. Preserve complete Int8 rows with occupation,
+physical seniority, **2J+1**, cumulative **2K+1** and separate parity. Preserve
+row order, ordered peel coupling, explicit block identity and header binding.
 
-The maintained suite covers this repository's algorithms, APIs, CLI, and formats. Use repository fixtures and declared dependencies for the maintained suite. Stored fixtures may encode expected compatibility behavior.
+## Git and releases
 
-Put exploratory probes and one-off external comparisons under ignored `temp/`, outside Cargo/pytest discovery. Maintained tests can use ordinary temporary directories for I/O. Keep stable small fixtures in `tests/fixtures/` and add regression coverage for changed public behavior.
+Use the contributor's configured author and committer. Allow only human
+co-authors and omit AI attribution and generated footers. Enable the commit
+check per clone with `git config --local core.hooksPath .githooks`.
 
-Run affected Rust or Python tests; run both when crossing the binding or file-format boundary. Use `python -m pytest tests/rcsfs_test.py` for API checks, `ruff check <changed-paths>` for Python lint, and `basedpyright relatom_csf/` for wrapper typing. CI and local test environments share the `test` dependency group; performance measurements use the scripts under `scripts/`. Expand to full suites when the affected contract is shared; documentation-only changes need example/link checks.
-
-## Commit attribution
-
-Use the contributor's configured Git identity for author and committer. Include only human contributors in `Co-authored-by` trailers; omit AI co-author trailers and generated-with or ultraworked-with footers. This applies to every coding agent, including Claude, Sisyphus, and Codex.
-
-Enable the repository's commit-message check in each clone with `git config --local core.hooksPath .githooks`. The hook rejects known AI attribution while preserving human co-authors. Project Claude settings also disable automatic commit attribution.
-
-Use release artifacts for release validation and read build settings from `Cargo.toml`. Keep version metadata consistent and update `docs/CHANGELOG.md` for release-facing changes. Exclude build outputs, local datasets, credentials, and machine paths from commits; follow the workspace's two-layer commit workflow when requested.
+Use release artifacts for [release validation](docs/releasing.md). Keep version
+metadata consistent with `Cargo.toml` and update `docs/CHANGELOG.md` for
+release-facing changes. Exclude build outputs, local data, credentials and
+machine paths from commits.
